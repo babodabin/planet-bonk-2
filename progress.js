@@ -145,7 +145,7 @@
     row.appendChild(c);
     if(navigator.share){
       const sh=el('button','bk-btn line','SEND'); sh.type='button';
-      sh.addEventListener('click', ()=>{ navigator.share({ title:'Planet Bonk 2 backup', text:code }).catch(()=>{}); });
+      sh.addEventListener('click', ()=>{ navigator.share({ title:'Planet Bonk backup', text:code }).catch(()=>{}); });
       row.appendChild(sh);
     }
     const inp=el('textarea','bk-code'); inp.rows=3; inp.placeholder='Paste a backup code here';

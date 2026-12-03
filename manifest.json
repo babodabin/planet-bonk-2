@@ -1,6 +1,6 @@
 {
-  "name": "Planet Bonk 2",
-  "short_name": "Planet Bonk 2",
+  "name": "Planet Bonk",
+  "short_name": "Planet Bonk",
   "description": "Planets float up and pile against the top. Bonk matching planets to shrink them before the pile reaches the line. A space physics game.",
   "start_url": "./index.html",
   "scope": "./",

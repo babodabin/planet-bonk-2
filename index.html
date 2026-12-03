@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Planet Bonk 2</title>
+<title>Planet Bonk</title>
 <meta name="description" content="Bonk matching planets together to shrink them, and bonk two Moons to make them vanish. A space physics game.">
 <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-title" content="Planet Bonk 2">
+<meta name="apple-mobile-web-app-title" content="Planet Bonk">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -144,10 +144,12 @@
   #overlay[data-mode="over"] .ov-row,
   #overlay[data-mode="over"] .ov-links,
   #overlay[data-mode="menu"] #back-btn,
+  #overlay[data-mode="menu"] #space-now,
   #overlay[data-mode="over"] #ver { display:none; }
   #ver { order:5; margin-top:14px; font-size:14px; letter-spacing:0.12em; color:#9a9f9f; }
   #overlay button#back-btn { order:1; min-height:48px; margin-top:6px; background:rgba(255,255,255,0.1); border-color:#fff; touch-action:manipulation; }
   #overlay[data-mode="over"] #start-btn { min-height:48px; }
+  #overlay #space-now { color:#ffd98a; border-color:rgba(255,217,138,0.6); min-width:210px; }
   #overlay.wait { pointer-events:none; }   /* 게임 오버 직후 잘못 눌리는 것 방지 */
 
   /* 메뉴가 떠 있을 때는 아래 바의 SETTINGS·MENU를 숨김 (메뉴 안의 것과 겹치지 않게) */
@@ -354,12 +356,13 @@
 </div>
 
 <div id="overlay"><div id="ov-inner">
-  <h1>PLANET BONK 2</h1>
+  <h1>PLANET BONK</h1>
   <div class="stats" id="overlay-stats" style="display:none"></div>
   <div class="hint" id="overlay-hint" style="display:none"></div>
   <div id="rank-line" style="display:none"></div>
   <button id="start-btn">START</button>
   <button id="resume-btn" style="display:none;">CONTINUE</button>
+  <button id="space-now" class="secondary" type="button" style="display:none;">SEE MY SPACE</button>
   <button id="back-btn" class="secondary" type="button">BACK TO MENU</button>
   <div class="ov-row">
     <button id="guide-btn">MY PLANETS</button>
@@ -765,7 +768,7 @@ if('serviceWorker' in navigator){
   function newGame(){
     balls=[]; particles=[]; pairCooldown.clear();
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
-    level=1; popped=0; until=quotaFor(1); ownedThisGame=[];
+    level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
     queue=[]; refillQueue();
     running=true;
     updateHUD();
@@ -802,6 +805,7 @@ if('serviceWorker' in navigator){
   }
 
   fieldBox.addEventListener('pointerdown', e=>{
+    if(demo){ endDemo(); return; }
     if(!running) return;
     const p = pointerPos(e);
     aiming=true;
@@ -1099,6 +1103,102 @@ if('serviceWorker' in navigator){
     }
   }
 
+  // ───────── 첫 판 안내 ─────────
+  // 1) 처음 START: 짧은 시범 (살짝 닿기 → 아무 일 없음, 세게 박치기 → 둘 다 작아짐, 달끼리 → 사라짐). 누르면 넘김
+  // 2) 처음 박치기 · 처음 달 없애기: 잠깐 느리게 + 큰 글자
+  // 3) 처음 몇 번은 너무 살살 맞히면 "TOO SOFT" 알림
+  const TUT_KEY='pb2-tut-';
+  function tutDone(k){ try{ return localStorage.getItem(TUT_KEY+k)==='1'; }catch(e){ return true; } }
+  function tutMark(k){ try{ localStorage.setItem(TUT_KEY+k, '1'); }catch(e){} }
+  let demo=null, bigText=null, slowMo=0;
+  const softSeen=new Set();
+  let softLeft=(()=>{ try{ const n=parseInt(localStorage.getItem(TUT_KEY+'soft')); return n>=0 ? n : 3; }catch(e){ return 0; } })();
+  function softHint(){
+    if(softLeft<=0 || toast) return;
+    softLeft--; try{ localStorage.setItem(TUT_KEY+'soft', String(softLeft)); }catch(e){}
+    toast={ text:'TOO SOFT — BONK HARDER!', color:'#9fc4ff', life:1.4 };
+  }
+  function tutBonk(vanished){
+    const k=vanished ? 'moon' : 'bonk';
+    if(tutDone(k)) return;
+    tutMark(k); slowMo=45;
+    bigText=vanished ? { text:'MOONS VANISH!', sub:'Two moons bonked hard are gone', life:1.7 } : { text:'BONK! SMALLER!', sub:'Same planets hit hard both shrink', life:1.7 };
+  }
+  const DEMO=[
+    { tier:2, hard:false, cap:'A SOFT TOUCH DOES NOTHING', sub:'Aim close to the launcher = soft shot' },
+    { tier:2, hard:true,  cap:'BONK HARD: BOTH SHRINK!', sub:'Aim far from the launcher = hard shot' },
+    { tier:0, hard:true,  cap:'TWO MOONS? THEY VANISH!', sub:'Keep the pile above the dashed line' }
+  ];
+  const DEMO_LEN=150;
+  function startDemo(){ balls=[]; particles=[]; running=false; demo={ f:0 }; }
+  function endDemo(){
+    if(!demo) return;
+    demo=null; tutMark('demo'); particles=[];
+    newGame(); discoverAvailable();
+  }
+  // 글자가 화면 폭을 넘으면 줄여서 씀
+  function fitText(text, x, y, size, color){
+    ctx.font=size+'px "Special Elite", monospace';
+    const w=ctx.measureText(text).width, max=W-24;
+    if(w>max) ctx.font=Math.floor(size*max/w)+'px "Special Elite", monospace';
+    ctx.fillStyle=color; ctx.fillText(text, x, y);
+  }
+  function drawDemo(){
+    if(!demo) return;
+    const f=demo.f++, k=Math.floor(f/DEMO_LEN), s=f%DEMO_LEN;
+    ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.globalAlpha=0.6; fitText('TAP TO SKIP', W/2, 22, 13, '#9a9f9f'); ctx.globalAlpha=1;
+    if(k>=DEMO.length){
+      ctx.globalAlpha=Math.min(1, s/15);
+      fitText('NOW YOU TRY!', W/2, H*0.5, Math.min(W*0.1,40), '#e8eaea');
+      ctx.restore();
+      if(s>=60) endDemo();
+      return;
+    }
+    const sc=DEMO[k], lp=launcherPos(), r=radiusOf(sc.tier);
+    const ty=H*0.3, sy0=lp.y-r, cy=ty+2*r+1, D=sy0-cy, HIT=sc.hard ? 55 : 100;
+    let sy=sy0, tY=ty, tier=sc.tier, gone=false;
+    if(s>=30){
+      if(!sc.hard){ const p=Math.min(1,(s-30)/(HIT-30)); sy=sy0-D*(1-(1-p)*(1-p)); }
+      else if(s<HIT) sy=sy0-D*(s-30)/(HIT-30);
+      else{
+        const u=s-HIT;
+        if(sc.tier===0) gone=true; else tier=sc.tier-1;
+        sy=cy+u*1.6*Math.max(0, 1-u/140); tY=ty-Math.min(16, u*0.9);
+      }
+    }
+    if(sc.hard && s===HIT){
+      const ix=W/2, iy=ty+r;
+      sparks(ix, iy, PLANETS[sc.tier].color, 16, 2.6); sparks(ix, iy, '#ffffff', 6, 1.8);
+      if(sc.tier===0){ burst({ x:W/2, y:ty, tier:0, r }); burst({ x:W/2, y:cy, tier:0, r }); sound(560, 0.16, 'sine', 0.2); }
+      else sound(330+tier*20, 0.08, 'square', 0.07);
+    }
+    // 조준: 손가락 위치(점)와 조준선. 가까우면 약하게, 멀면 세게
+    if(s<34){
+      const L=sc.hard ? Math.min(H*0.45, 220) : 55, a=Math.min(1, s/8)*(s>28 ? (34-s)/6 : 1);
+      ctx.globalAlpha=a; ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.setLineDash([6,6]);
+      ctx.beginPath(); ctx.moveTo(lp.x, lp.y); ctx.lineTo(lp.x, lp.y-L); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(lp.x, lp.y-L, 16, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
+    }
+    if(!gone){ drawBall({ x:W/2, y:tY, tier }); drawBall({ x:W/2, y:sy, tier }); }
+    ctx.globalAlpha=Math.min(1, s/12, (DEMO_LEN-s)/12);
+    fitText(sc.cap, W/2, H*0.58, Math.min(W*0.07,26), sc.hard ? '#ffd98a' : '#e8eaea');
+    fitText(sc.sub, W/2, H*0.58+34, 15, '#9a9f9f');
+    ctx.restore();
+  }
+  function drawBigText(){
+    if(!bigText) return;
+    bigText.life-=0.012;
+    if(bigText.life<=0){ bigText=null; return; }
+    ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.globalAlpha=Math.min(1, bigText.life*2);
+    const pop=1+Math.max(0, bigText.life-1.45)*1.2;
+    fitText(bigText.text, W/2, H*0.62, Math.round(Math.min(W*0.1,40)*pop), '#ffd98a');
+    fitText(bigText.sub, W/2, H*0.62+38, 15, '#e8eaea');
+    ctx.restore();
+  }
+
   // 메뉴 화면 열고 닫기. mode: 'menu'(시작 화면) | 'over'(게임 오버)
   function showOverlay(mode){
     overlay.dataset.mode=mode;
@@ -1113,7 +1213,7 @@ if('serviceWorker' in navigator){
 
   // 게임 오버: 이번 점수와 세계 순위만 크게. 지난 기록(TOP 5)은 RANKING → MY BEST에서 봄
   function endGame(){
-    running=false;
+    running=false; bigText=null; slowMo=0;
     daily('game', 1); daily('score', popped);
     PBSpace.save(); PBDaily.save();
     clearProgress();
@@ -1131,6 +1231,7 @@ if('serviceWorker' in navigator){
     startBtn.textContent='RETRY';
     startBtn.classList.remove('secondary'); startBtn.style.order='0';
     resumeBtn.style.display='none';   // 끝난 게임은 이어할 수 없음
+    document.getElementById('space-now').style.display=ownedThisGame.length ? 'inline-block' : 'none';
     renderGuideBtn();
     showOverlay('over');
     // 정신없이 쏘다가 막 뜬 RETRY를 잘못 눌러 바로 다시 시작되는 것을 막음
@@ -1201,7 +1302,7 @@ if('serviceWorker' in navigator){
               sparks((a.x+c.x)/2, (a.y+c.y)/2, '#ffffff', 6, 1.8);
               bonkDust(a.tier);
               popped+=PBShip.bonkScore();   // 우주선 단계마다 박치기 덤 점수
-              shrink(a); shrink(c);
+              shrink(a); shrink(c); tutBonk(a.dead);
               if(dist>0.0001){
                 const knx=dx/dist, kny=dy/dist;
                 const kn=1.5/PLANETS[Math.max(0,a.tier)].size;   // 무거울수록 반동 작게
@@ -1211,6 +1312,10 @@ if('serviceWorker' in navigator){
               levelCheck();
               pairCooldown.set(key, POP_TICK);
             }
+          }else if(softLeft>0 && a.tier===c.tier && dist<minD+EDGE+1.5){
+            // 같은 행성인데 살살 닿음 (처음 몇 번만 알려 줌)
+            const rs=Math.hypot(a.vx-c.vx, a.vy-c.vy), key=a.id+'-'+c.id;
+            if(rs>=0.4 && !softSeen.has(key)){ softSeen.add(key); softHint(); }
           }
 
           if(dist<minD && dist>0.0001){
@@ -1799,7 +1904,7 @@ if('serviceWorker' in navigator){
   // 쉬기: 첫 페이지는 바뀔 게 없어서 한 번만 그림, MY SPACE가 덮고 있으면 안 그림, 카드 등으로 멈췄을 땐 1초에 10번만
   let pauseTick=0, slowT=0, slowN=0, lastT=0;
   function calm(){
-    if(flyer || roids.length || flare || particles.length || toast || flashLevel>0) return false;
+    if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0) return false;
     if(rising || overT>0) return false;
     for(const b of balls) if(b.g<1) return false;
     for(const k of junk) if(k.g<1) return false;
@@ -1832,7 +1937,8 @@ if('serviceWorker' in navigator){
       drawBackground();
       // 메뉴 화면이 떠 있을 때는 뒤에 비치는 숫자(LEVEL 등)를 그리지 않음
       if(overlay.classList.contains('hidden')) drawHUD();
-      if(running && !JPI.isOpen()) physics();
+      // 첫 박치기 때는 잠깐 느리게
+      if(running && !JPI.isOpen()){ if(slowMo>0){ slowMo--; if(slowMo%3===0) physics(); } else physics(); }
       animatePlanets(t === undefined ? performance.now() : t);
       // 첫 페이지에서는 하던 게임의 행성을 그리지 않음
       if(!document.body.classList.contains('on-menu')){
@@ -1843,8 +1949,10 @@ if('serviceWorker' in navigator){
         drawDanger();
         drawVisitors();
         drawFlyer();
+        drawDemo();
         drawParticles();
         drawLevelFlash();
+        drawBigText();
         drawToast();
       }
     }
@@ -1860,8 +1968,9 @@ if('serviceWorker' in navigator){
 
   // 메뉴(시작) 화면 — 저장본 있으면 '이어하기'가 크게(주), '새 게임'이 작게(보조)
   function showMenu(){
-    running=false;
-    overlayTitle.textContent='PLANET BONK 2';
+    running=false; demo=null;
+    document.getElementById('space-now').style.display='none';
+    overlayTitle.textContent='PLANET BONK';
     overlayStats.style.display='none';
     overlayHint.style.display='none';
     rankLine.style.display='none';
@@ -1886,10 +1995,10 @@ if('serviceWorker' in navigator){
     hideOverlay();
     overlayStats.style.display='none';
     resize();
-    if(fresh){ newGame(); }
+    if(fresh){ if(tutDone('demo')) newGame(); else startDemo(); }
     else { const saved=loadProgress(); if(saved) restoreGame(saved); else newGame(); }
     if(JPI.on('music')!==bgm.isOn()) bgm.toggle();
-    discoverAvailable();
+    if(!demo) discoverAvailable();   // 시범을 보는 중이면 시범이 끝난 뒤에
     // 폰이 저장 공간을 비울 때 기록을 지우지 않도록 요청
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   }
@@ -2170,6 +2279,7 @@ if('serviceWorker' in navigator){
     c.textAlign='center'; c.textBaseline='middle'; c.fillText('?',0,2);
   }
   document.getElementById('guide-btn').addEventListener('click', ()=>PBSpace.open());
+  document.getElementById('space-now').addEventListener('click', ()=>PBSpace.open());
   document.getElementById('daily-btn').addEventListener('click', ()=>PBDaily.open());
   PBDaily.init(n=>{ PBSpace.earn(n); PBSpace.save(); });
   PBSpace.init({
