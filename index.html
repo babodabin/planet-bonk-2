@@ -884,7 +884,7 @@ if('serviceWorker' in navigator){
       // 토성·목성·태양처럼 큰 행성은 떠오르다 우주 쓰레기에 닿으면 쓰레기를 부숨
       //  (작은 쓰레기에 큰 태양이 걸려 점선을 넘고 방어막에 지워지던 일 막기, 2026-12-07)
       if(o && b.tier>=BIG_CRUSH && junk.includes(o)){
-        if(o.hp>0){ o.hp=0; sparks(o.x, o.y, '#9aa3aa', 10, 1.8); sound(150,0.12,'square',0.08); }
+        if(o.hp>0){ if(b.tier===SUN) sunBurn(o); else { o.hp=0; sparks(o.x, o.y, '#9aa3aa', 10, 1.8); sound(150,0.12,'square',0.08); } }
         continue;
       }
       if(o){
@@ -1080,6 +1080,14 @@ if('serviceWorker' in navigator){
     flyer={ id, dir, x:dir>0?-30:W+30, y0:80+rand()*190, y:0, v:(fast?1.9:1.1), t:0 };
     flyer.y=flyer.y0; flyersThisLevel++;
   }
+  // 태양은 뜨거워서 닿는 우주 쓰레기·우주돌을 불태움 (2026-12-07 형 아이디어)
+  const SUN=PLANETS.length-1;
+  function sunBurn(k){
+    k.hp=0;
+    sparks(k.x, k.y, '#ffb45c', 14, 2.2); sparks(k.x, k.y, '#ff6a3c', 10, 1.6);
+    sound(200, 0.25, 'sawtooth', 0.08);
+    warn('sunburn', 'THE SUN BURNS IT UP!', '#ffb45c');
+  }
   function eventStep(){
     dustStep();
     for(const b of balls) if(b.g<1){ b.g=Math.min(1, b.g+1/45); b.r=radiusOf(b.tier)*(0.25+0.75*b.g); }
@@ -1089,11 +1097,12 @@ if('serviceWorker' in navigator){
       if(balls.some(b=>Math.hypot(b.x-f.x,b.y-f.y)<b.r+PBShip.catchReach())) catchFlyer();
       else if(f.x<-40 || f.x>W+40) flyer=null;
     }
-    // 우주 쓰레기: 부딪히면 튕겨 나오고, 여러 번 세게 맞히면 부서짐
+    // 우주 쓰레기: 부딪히면 튕겨 나오고, 여러 번 세게 맞히면 부서짐. 태양에 닿으면 불타 없어짐
     for(const k of junk){
       for(const b of balls){
-        if(b.dead) continue;
+        if(b.dead || k.hp<=0) continue;
         const dx=b.x-k.x, dy=b.y-k.y, d=Math.hypot(dx,dy), m=b.r+k.r;
+        if(b.tier===SUN && d<m+2){ sunBurn(k); continue; }
         if(d>=m || d<0.0001) continue;
         const nx=dx/d, ny=dy/d, vn=b.vx*nx+b.vy*ny;
         b.x+=nx*(m-d); b.y+=ny*(m-d);
@@ -1101,12 +1110,14 @@ if('serviceWorker' in navigator){
       }
     }
     if(junk.some(k=>k.hp<=0)){ for(const k of junk) if(k.hp<=0) dropDust(k.x, k.y, 2, 2); junk=junk.filter(k=>k.hp>0); }
-    // 우주돌: 날아가며 행성을 밀어냄
+    // 우주돌: 날아가며 행성을 밀어냄. 태양에 닿으면 불타 없어짐
     for(const k of roids){
       k.x+=k.vx; k.y+=k.vy; k.a+=0.03;
       for(const b of balls){
-        if(b.dead || !b.armed) continue;
+        if(b.dead || k.hp<=0) continue;
         const dx=b.x-k.x, dy=b.y-k.y, d=Math.hypot(dx,dy), m=b.r+k.r;
+        if(b.tier===SUN && d<m+2){ sunBurn(k); continue; }
+        if(!b.armed) continue;
         if(d>=m || d<0.0001) continue;
         const nx=dx/d, ny=dy/d, vn=(b.vx-k.vx)*nx+(b.vy-k.vy)*ny;
         b.x+=nx*(m-d); b.y+=ny*(m-d);
@@ -2179,6 +2190,7 @@ if('serviceWorker' in navigator){
     'Spend Stardust in MY SPACE: grow your planets (Earth LV 4 gives a shield that saves you once) and upgrade your ship.',
     'Finish the DAILY goals for extra Stardust.',
     'Watch out: space junk from LEVEL 3, asteroids from LEVEL 5, black holes from LEVEL 7 and solar flares from LEVEL 9. They arrive when a new LEVEL starts.',
+    'The Sun is so hot that it burns up any space junk or asteroid it touches. Saturn and Jupiter break junk when they float into it.',
     'Black holes pull planets in and throw them sideways. Throw a planet into the middle 3 times and the black hole is gone.',
     'Do not need the cards about new planets? Turn off "Explain new planets" in SETTINGS.'
   ];
