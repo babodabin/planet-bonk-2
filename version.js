@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.11';
+var APP_VERSION = '1.12';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것]
 var APP_LOG = [
+  ['2026-12-07', '1.12', 'The dashed line is a little higher again, and SCORE moved up so the line stays below it. Space junk is back where it was. A planet stuck on space junk below the line now blinks orange for about 6 seconds instead of ending the game at once: break the junk to set it free.'],
   ['2026-12-07', '1.11', 'Fixed: space junk could appear below the dashed line, so a planet stuck under it ended the game even when the pile was far away. Junk now stays above the line.'],
   ['2026-12-07', '1.10', 'The dashed line is lower now (below SCORE), so the pile can grow longer before the game ends.'],
   ['2026-12-07', '1.9', 'Visiting planets no longer come at two levels in a row: after a visit, the next 3 levels have none.'],
