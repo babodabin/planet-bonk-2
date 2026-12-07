@@ -871,6 +871,7 @@ if('serviceWorker' in navigator){
     for(const k of junk){ const m=b.r+k.r, dx=k.x-x, dy=k.y-y; if(dx*dx+dy*dy < m*m-0.01) return k; }
     return null;
   }
+  const BIG_CRUSH=7;   // 이 크기(토성)부터 쓰레기를 부숨
   function riseStep(){
     rising=false;
     const list=balls.filter(b=>!b.dead && b.armed && b.vx===0 && b.vy===0).sort((a,c)=>a.y-c.y);
@@ -880,6 +881,12 @@ if('serviceWorker' in navigator){
       let tx=b.x, ty=Math.max(b.r, b.y-d);
       if(b.y-ty<0.02) continue;              // 천장에 붙음
       const o=hitAt(b, tx, ty);
+      // 토성·목성·태양처럼 큰 행성은 떠오르다 우주 쓰레기에 닿으면 쓰레기를 부숨
+      //  (작은 쓰레기에 큰 태양이 걸려 점선을 넘고 방어막에 지워지던 일 막기, 2026-12-07)
+      if(o && b.tier>=BIG_CRUSH && junk.includes(o)){
+        if(o.hp>0){ o.hp=0; sparks(o.x, o.y, '#9aa3aa', 10, 1.8); sound(150,0.12,'square',0.08); }
+        continue;
+      }
       if(o){
         // 위에 뭔가 있으면 옆으로 미끄러지며 비켜 올라감 (바로 위면 그대로 멈춤)
         const nx=o.x-b.x, ny=o.y-b.y, L=Math.hypot(nx,ny)||1;
