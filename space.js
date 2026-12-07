@@ -63,11 +63,13 @@
   };
 
   // ───────── 먼 천체(왜소행성) · 다른 우주의 행성. tier는 빌려 쓰는 표면, tint는 색 ─────────
+  // 망원경 LV을 올릴 때마다 이 순서대로 하나씩 찾음 (가까운 것부터)
   const FAR = [
+    { id:'ceres', name:'Ceres', tier:1, tint:[0.9,0.92,0.95], at:[0.045,0.5], type:'Dwarf planet', size:'About 0.07× as wide as Earth', facts:['Ceres is the biggest object in the asteroid belt between Mars and Jupiter.','It was the first one found, in 1801.'] },
     { id:'pluto', name:'Pluto', tier:0, tint:[1.12,0.98,0.82], at:[0.09,0.07], type:'Dwarf planet', size:'About 0.19× as wide as Earth', facts:['Pluto has a heart-shaped plain of ice.','One trip around the Sun takes Pluto about 248 Earth years.'] },
-    { id:'eris', name:'Eris', tier:0, tint:[1.05,1.08,1.15], at:[0.92,0.06], type:'Dwarf planet', size:'About 0.18× as wide as Earth', facts:['Finding Eris in 2005 led to the new group called dwarf planets.'] },
     { id:'haumea', name:'Haumea', tier:0, tint:[0.95,1,1.1], at:[0.08,0.95], type:'Dwarf planet', size:'About 0.13× as wide as Earth', facts:['Haumea spins so fast that it is shaped like an egg.'] },
-    { id:'makemake', name:'Makemake', tier:1, tint:[1.25,0.95,0.8], at:[0.93,0.94], type:'Dwarf planet', size:'About 0.11× as wide as Earth', facts:['Makemake is one of the brightest objects beyond Neptune.'] }
+    { id:'makemake', name:'Makemake', tier:1, tint:[1.25,0.95,0.8], at:[0.93,0.94], type:'Dwarf planet', size:'About 0.11× as wide as Earth', facts:['Makemake is one of the brightest objects beyond Neptune.'] },
+    { id:'eris', name:'Eris', tier:0, tint:[1.05,1.08,1.15], at:[0.92,0.06], type:'Dwarf planet', size:'About 0.18× as wide as Earth', facts:['Finding Eris in 2005 led to the new group called dwarf planets.'] }
   ];
   const EXO = [
     ['b',1,[1.2,0.8,0.65],'1.1','1.5'],['c',3,[1,0.8,0.7],'1.1','2.4'],['d',2,[0.8,0.85,1.1],'0.8','4'],
@@ -87,7 +89,9 @@
   // ───────── 키우기 규칙 ─────────
   const EARTH = 'p4';
   const STEP = [20,40,80,150,220,300,400,500,650];
-  const FIND_FAR = 60;
+  // 망원경: LV = 1 + 찾은 왜소행성 수. LV을 올리면 다음 왜소행성을 찾음
+  const SCOPE_COST = [40,60,80,100,120];
+  const scopeLv=()=>1+FAR.filter(f=>found(f.id)).length;
   // 게임에서 만나기 어려운 큰 행성은 별가루로도 찾을 수 있음 (막다른 길 방지)
   const FIND_PLANET = [0,40,60,80,0,150,200,250,300,400];
   let api = null;
@@ -499,7 +503,7 @@
     api.lockedIcon(cv, 90); wrap.appendChild(cv);
     const planet = /^p\d$/.test(id) ? +id[1] : -1;
     // 태양계 행성은 망원경으로 못 찾음: 모은 점수 합계로만 생김
-    const price = FAR.some(f=>f.id===id) ? FIND_FAR : 0;
+    const far = FAR.some(f=>f.id===id), next = FAR.find(f=>!found(f.id)), price = far && next ? SCOPE_COST[scopeLv()-1] : 0;
     let close=()=>{};
     if(planet>=0){
       const nm=api.PLANETS[planet].name;
@@ -508,10 +512,11 @@
     }
     if(EXO.some(e=>e.id===id)) wrap.appendChild(el('div','pb-fact', 'A planet of TRAPPIST-1. Send your ship on a trip to TRAPPIST-1 to find it (ship LV 9). Each trip finds one planet.'));
     if(price){
-      wrap.appendChild(el('div','pb-fact', planet>=0 ? 'Or search with your telescope.' : 'Something is out there, far away. Search with your telescope?'));
-      const box=el('div','sp-grow'), b=el('button','sp-buy','SEARCH  ✦ '+price); b.type='button'; b.disabled=dust<price;
-      b.addEventListener('click', ()=>{ if(!spend(price)) return; if(planet>=0) api.markFound(planet); lv[id]=lv[id]||1; store(K.lv, lv); api.sound(880,0.25,'sine',0.16); renderTop(); close(); openBody(id); });
-      box.append(b, el('div','sp-have', dust<price ? 'You have ✦ '+dust+'. Play to collect '+(price-dust)+' more.' : 'You have ✦ '+dust));
+      // 어느 ?를 눌러도 망원경은 가까운 것부터 차례로 찾음
+      wrap.appendChild(el('div','pb-fact', 'Something is out there, far away. Upgrade your telescope to find it.'));
+      const box=el('div','sp-grow'), b=el('button','sp-buy','TELESCOPE LV '+(scopeLv()+1)+'  ✦ '+price); b.type='button'; b.disabled=dust<price;
+      b.addEventListener('click', ()=>{ const n=FAR.find(f=>!found(f.id)); if(!n || !spend(price)) return; lv[n.id]=1; store(K.lv, lv); api.sound(880,0.25,'sine',0.16); renderTop(); close(); openBody(n.id); });
+      box.append(el('div','',"Telescope LV "+scopeLv()+". Next find: "+next.name), b, el('div','sp-have', dust<price ? 'You have ✦ '+dust+'. Play to collect '+(price-dust)+' more.' : 'You have ✦ '+dust));
       wrap.appendChild(box);
     }
     close=JPI.modal('???', wrap);
@@ -528,6 +533,19 @@
     wrap.append(shipCanvas(id,120), el('div','pb-name',sh.name.toUpperCase()), el('div','pb-type',sh.type),
       growButton(id), el('div','pb-size','Caught '+ships[id]+(ships[id]===1?' time':' times')), el('div','pb-fact',sh.fact));
     JPI.modal('MY SPACE', wrap);
+  }
+  // 도감(PLANET GUIDE) 아래쪽: 우주선 · 왜소행성 · TRAPPIST-1. 아직 못 찾은 것도 이름은 보임 (아주 희귀한 것만 ???)
+  function guideSections(){
+    const body=b=>({ id:b.id, name:b.name, type:b.type, size:b.size, facts:b.facts, ok:found(b.id),
+      paint:(cv,css,spin)=>spin ? api.spinner(cv, b.tier, css, texFor(b, skinOf(b.id))) : (api.planetPainter(cv, b.tier, css, true, texFor(b,0))(0,0), ()=>{}) });
+    const ship=id=>{ const sh=SHIPS[id], ok=found(id); return { id, name:sh.rare && !ok ? '???' : sh.name, type:sh.rare && !ok ? 'Very rare' : sh.type, facts:sh.rare && !ok ? [] : [sh.fact], ok, rare:sh.rare,
+      paint:(cv,css)=>{ const d=Math.min(window.devicePixelRatio||1,2); cv.width=cv.height=css*d; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,css*d/2,css*d/2); if(sh.rare && !ok){ api.lockedIcon(cv, css); return ()=>{}; } drawShip(c, id, css*(id==='halley'?0.24:0.36), 0); return ()=>{}; } }; };
+    const howShip=id=>SHIPS[id].rare ? 'Almost never passes by in a game. Hit it if you see a gold glow!' : id==='halley' ? 'Passes by now and then in a game. Hit it to meet it.' : 'Flies by in a game. Hit it with a planet to meet it.';
+    return [
+      { title:'SPACECRAFT', items:ALL_IDS.map(ship), how:howShip },
+      { title:'DWARF PLANETS', items:FAR.map(body), how:()=>'Upgrade your telescope in MY SPACE (tap a ? at the edge of the solar system). Each level finds the next one.' },
+      { title:'TRAPPIST-1', items:EXO.map(body), how:()=>'Collect all 10 planets to open OTHER STARS. Then send your ship (LV 9) on trips to TRAPPIST-1.' }
+    ];
   }
   // 게임 중 처음 잡았을 때 보여 주는 카드
   function shipCard(id, onDone){
@@ -612,7 +630,7 @@
   }
 
   window.PBSpace = {
-    init, open, save, earn, drawShip, shipCard, SHIPS, pickFlyer,
+    init, open, save, earn, drawShip, shipCard, SHIPS, pickFlyer, guideSections,
     isShip:id=>!!SHIPS[id], isRare:id=>!!(SHIPS[id] && SHIPS[id].rare),
     dust:()=>dust, bonkBonus, shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true

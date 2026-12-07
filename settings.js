@@ -1,6 +1,6 @@
 // Planet Bonk — 설정(배경음악·효과음·진동)과 안내 창
 (function(){
-  const KEYS = { music:'pb2-music', sfx:'pb2-sfx', vibe:'pb2-vibe' };
+  const KEYS = { music:'pb2-music', sfx:'pb2-sfx', vibe:'pb2-vibe', cards:'pb2-cards' };
   // 같은 곳을 0.3초 안에 또 누르면 무시 (빠르게 여러 번 눌러 두 번 사거나 창이 겹쳐 뜨는 것 방지)
   let lastTap={ x:-99, y:-99, t:-1e9 };
   document.addEventListener('click', e=>{
@@ -84,7 +84,8 @@
   // help: { title, lines } 를 주면 맨 아래에 게임 방법 버튼이 생김
   function openSettings(onChange, help, extras){
     const list=document.createElement('div'); list.className='jpi-list';
-    const rows=[['music','Music'],['sfx','Sound effects'],['vibe','Vibration']];
+    // cards: 게임 중 처음 만난 행성·우주선 설명 카드 (끄면 게임이 멈추지 않고 MY SPACE·도감에만 들어감)
+    const rows=[['music','Music'],['sfx','Sound effects'],['vibe','Vibration'],['cards','Explain new planets']];
     for(const [key,label] of rows){
       const row=document.createElement('div'); row.className='jpi-row';
       const name=document.createElement('span'); name.textContent=label;
