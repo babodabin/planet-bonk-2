@@ -863,7 +863,8 @@ if('serviceWorker' in navigator){
   // 멈춘 행성은 천천히 위로 떠올라 천장과 다른 행성에 붙어 쌓임 (가벼운 달은 빨리, 무거운 태양은 느릿느릿)
   // 더미가 아래로 자라 DEAD_Y 선을 넘은 채 1.7초가 지나면 끝
   let levelNews=[], rising=false, overT=0;
-  const DEAD_Y=()=>H*0.45;
+  // 점선: SCORE 숫자보다 아래 (2026-12-07 형 요청으로 0.45 → 0.57, 쌓을 수 있는 높이가 길어짐)
+  const DEAD_Y=()=>H*0.57;
   function riseSpeed(tier){ return RISE_A/Math.pow(PLANETS[tier].size, RISE_K); }
   function hitAt(b, x, y){
     for(const o of balls){ if(o===b || o.dead) continue; const m=b.r+o.r+EDGE, dx=o.x-x, dy=o.y-y; if(dx*dx+dy*dy < m*m-0.01) return o; }
