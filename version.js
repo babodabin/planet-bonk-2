@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.4';
+var APP_VERSION = '1.5';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것]
 var APP_LOG = [
+  ['2026-12-07', '1.5', 'Stardust sparkles now float on the field: hit them with a moving planet to collect them before they fade. Breaking space junk and asteroids drops sparkles too.'],
   ['2026-12-04', '1.4', 'Your first game starts right away with the short demo (HOW TO PLAY is in SETTINGS). HOW TO PLAY is shorter and up to date.'],
   ['2026-12-04', '1.3', 'Now called Planet Bonk. A short demo before your first game shows how to bonk. Your first bonk is shown big. After a game, SEE MY SPACE takes you to the planets you just got.'],
   ['2026-12-04', '1.2', 'Planets join MY SPACE when you bonk two of them in a game. Big planets sometimes visit early in pairs with a gold ring, floating up from below: bump them together to keep them. The planet guide now shows every planet.'],

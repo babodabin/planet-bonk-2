@@ -901,12 +901,51 @@ if('serviceWorker' in navigator){
   //  LV3 우주 쓰레기(막음) → LV5 우주돌(날아와 밀어냄) → LV7 블랙홀(끌어당겨 아래로 내던짐) → LV9 태양 폭풍
   // 우주 쓰레기·블랙홀은 판 도중에 갑자기 생기지 않고, 레벨이 오를 때 "LEVEL n" 글자와 함께 나타남
   let junk=[], roids=[], holes=[], flare=null, roidIn=2, flareIn=4, warned={};
+  // 별가루 반짝이: 판 위에 떠다니고, 움직이는 행성으로 맞혀야 모임. 쏠 때마다 left가 줄어 0이면 사라짐
+  //  - 몇 번 쏠 때마다 하나씩 생김 (판 위에 최대 3개)
+  //  - 우주 쓰레기·우주돌을 부수면 그 자리에 떨어짐
+  let dusts=[], dustIn=3, pops=[];
+  const DUST_LIFE=8, DUST_R=9;
+  function dustValue(){ return 2+Math.floor(level/3); }
+  function addDust(x, y, v, vx, vy){
+    dusts.push({ x:Math.max(14,Math.min(W-14,x)), y:Math.max(14,Math.min(H*0.85,y)), vx:vx||0, vy:vy||0, v, left:DUST_LIFE, t:rand()*6 });
+  }
+  function spawnDust(){
+    if(dusts.length>=3) return;
+    for(let n=0;n<20;n++){
+      const x=30+rand()*(W-60), y=H*(0.2+rand()*0.55);
+      if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+DUST_R+6) || dusts.some(d=>Math.hypot(d.x-x,d.y-y)<60)) continue;
+      addDust(x, y, dustValue(), (rand()-0.5)*0.3, (rand()-0.5)*0.2);
+      return;
+    }
+  }
+  function dropDust(x, y, count, v){
+    for(let i=0;i<count;i++){ const a=rand()*Math.PI*2; addDust(x, y, v, Math.cos(a)*0.9, Math.sin(a)*0.9); }
+  }
+  function dustStep(){
+    for(const d of dusts){
+      d.t+=0.08; d.x+=d.vx; d.y+=d.vy;
+      // 떨어진 직후 빠르게 퍼졌다가 천천히 떠다님
+      const sp=Math.hypot(d.vx,d.vy); if(sp>0.25){ d.vx*=0.96; d.vy*=0.96; }
+      if(d.x<12 || d.x>W-12){ d.vx=-d.vx; d.x=Math.max(12,Math.min(W-12,d.x)); }
+      if(d.y<12 || d.y>H*0.85){ d.vy=-d.vy; d.y=Math.max(12,Math.min(H*0.85,d.y)); }
+      for(const b of balls){
+        if(b.dead || Math.abs(b.vx)+Math.abs(b.vy)<0.5) continue;   // 가만히 떠오르는 더미로는 못 모음
+        if(Math.hypot(b.x-d.x, b.y-d.y)<b.r+DUST_R){ d.got=true; break; }
+      }
+      if(d.got){
+        gain(d.v); sparks(d.x, d.y, '#ffd98a', 12, 2); sound(1250, 0.12, 'sine', 0.1);
+        pops.push({ x:d.x, y:d.y, text:'+'+d.v+' ✦', life:1 });
+      }
+    }
+    if(dusts.some(d=>d.got)) dusts=dusts.filter(d=>!d.got);
+  }
   function junkMax(){ return level<3 ? 0 : Math.min(7, 1+Math.floor((level-2)/1.5)); }
   function roidMax(lv=level){ return lv<5 ? 0 : Math.min(4, 1+Math.floor((lv-5)/3)); }
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
     levelNews=[]; overT=0; dropIn=3; flyer=null; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null;
-    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={};
+    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[];
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
   function restoreJunk(list){
@@ -915,7 +954,7 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer }; }
+  function saveEvents(){ return { dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
@@ -925,6 +964,8 @@ if('serviceWorker' in navigator){
     if(Array.isArray(e.roids)) roids=e.roids.slice(0,6).filter(k=>obj(k,['x','y','vx','vy','r','hp','a'])).map(k=>({x:k.x,y:k.y,vx:k.vx,vy:k.vy,r:Math.min(24,k.r),hp:k.hp,a:k.a}));
     if(Array.isArray(e.holes)) holes=e.holes.slice(0,3).filter(z=>obj(z,['x','y','t','life'])).map(z=>({x:z.x,y:z.y,t:z.t,life:Math.min(9e4,z.life)}));
     if(obj(e.flare,['t'])) flare={ t:e.flare.t };
+    dustIn=n(e.dustIn,dustIn,99);
+    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v','left'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), left:Math.max(1,Math.min(DUST_LIFE,Math.round(d.left))), t:0 }));
     if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.SHIP_IDS.includes(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
   }
@@ -937,6 +978,9 @@ if('serviceWorker' in navigator){
     sparks(x, r, PLANETS[t].color, 8, 1.4); warn('drop','INCOMING PLANET','#9fc4ff'); sound(300,0.15,'sine',0.1);
   }
   function onShot(firedId){
+    for(const d of dusts) d.left--;
+    dusts=dusts.filter(d=>d.left>0);
+    if(--dustIn<=0){ spawnDust(); dustIn=5+Math.floor(rand()*3); }
     if(--dropIn<=0){ dropOne(); dropIn=Math.max(2, 4-Math.floor((level-1)/3)); }
     if(!flyer && flyersThisLevel<3 && --flyerIn<=0){ spawnFlyer(); flyerIn=6+Math.floor(rand()*5); }
     if(level>=5 && --roidIn<=0){ for(let i=roids.length;i<roidMax();i++) spawnRoid(); roidIn=Math.max(2, 5-Math.floor((level-5)/3)); }
@@ -988,6 +1032,7 @@ if('serviceWorker' in navigator){
     flyer.y=flyer.y0; flyersThisLevel++;
   }
   function eventStep(){
+    dustStep();
     for(const b of balls) if(b.g<1){ b.g=Math.min(1, b.g+1/45); b.r=radiusOf(b.tier)*(0.25+0.75*b.g); }
     for(const k of junk) if(k.g<1) k.g=Math.min(1, k.g+1/36);
     if(flyer){
@@ -1006,7 +1051,7 @@ if('serviceWorker' in navigator){
         if(vn<0){ b.vx-=1.7*vn*nx; b.vy-=1.7*vn*ny; if(vn<-1){ k.hp--; sparks(k.x,k.y,'#9aa3aa',6,1.4); sound(150,0.08,'square',0.06); } }
       }
     }
-    if(junk.some(k=>k.hp<=0)){ const n=junk.length; junk=junk.filter(k=>k.hp>0); gain(n-junk.length); }
+    if(junk.some(k=>k.hp<=0)){ for(const k of junk) if(k.hp<=0) dropDust(k.x, k.y, 2, 2); junk=junk.filter(k=>k.hp>0); }
     // 우주돌: 날아가며 행성을 밀어냄
     for(const k of roids){
       k.x+=k.vx; k.y+=k.vy; k.a+=0.03;
@@ -1021,7 +1066,7 @@ if('serviceWorker' in navigator){
     }
     if(roids.length){
       const n=roids.filter(k=>k.hp<=0).length;
-      if(n){ gain(n*2); sound(120,0.2,'square',0.08); }
+      if(n){ for(const k of roids) if(k.hp<=0) dropDust(k.x, k.y, 2, 3); sound(120,0.2,'square',0.08); }
       roids=roids.filter(k=>k.hp>0 && k.x>-100 && k.x<W+100 && k.y<H-150);
     }
     // 블랙홀: 움직이는 행성을 끌어당기고, 가운데에 닿으면 아래로 내던짐
@@ -1838,6 +1883,28 @@ if('serviceWorker' in navigator){
     }
     ctx.restore();
   }
+  function drawDusts(){
+    if(!dusts.length) return;
+    ctx.save();
+    for(const d of dusts){
+      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=d.left<=2 ? 0.45 : 1, R=DUST_R*tw;
+      ctx.globalAlpha=0.25*fade; ctx.fillStyle='#ffd98a';
+      ctx.beginPath(); ctx.arc(d.x, d.y, R*1.6, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha=fade;
+      ctx.beginPath();
+      for(let i=0;i<8;i++){ const a=i*Math.PI/4+d.t*0.2, rr=i%2 ? R*0.35 : R; ctx.lineTo(d.x+Math.cos(a)*rr, d.y+Math.sin(a)*rr); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function drawPops(){
+    if(!pops.length) return;
+    ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='16px "Special Elite", monospace'; ctx.fillStyle='#ffd98a';
+    for(const p of pops){ p.life-=0.02; p.y-=0.5; ctx.globalAlpha=Math.max(0,p.life); ctx.fillText(p.text, p.x, p.y-14); }
+    ctx.restore();
+    pops=pops.filter(p=>p.life>0);
+  }
   function drawVisitors(){
     if(!balls.some(b=>b.vis)) return;
     const a=0.55+0.35*Math.sin(animT*4);
@@ -1905,7 +1972,7 @@ if('serviceWorker' in navigator){
   // 쉬기: 첫 페이지는 바뀔 게 없어서 한 번만 그림, MY SPACE가 덮고 있으면 안 그림, 카드 등으로 멈췄을 땐 1초에 10번만
   let pauseTick=0, slowT=0, slowN=0, lastT=0;
   function calm(){
-    if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0) return false;
+    if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0 || pops.length) return false;
     if(rising || overT>0) return false;
     for(const b of balls) if(b.g<1) return false;
     for(const k of junk) if(k.g<1) return false;
@@ -1946,12 +2013,14 @@ if('serviceWorker' in navigator){
         drawHazard();
         drawShield();
         drawAim();
+        drawDusts();
         for(const b of balls) drawBall(b);
         drawDanger();
         drawVisitors();
         drawFlyer();
         drawDemo();
         drawParticles();
+        drawPops();
         drawLevelFlash();
         drawBigText();
         drawToast();
@@ -2021,6 +2090,7 @@ if('serviceWorker' in navigator){
     'The game is over if the pile stays past the dashed line, or if a planet falls out the bottom. A red ring means danger.',
     'Every shrink counts down UNTIL NEXT LEVEL. Bigger planets join at later levels.',
     'Bonk two of a planet to bring it to MY SPACE. Sometimes two big planets visit early (gold ring) and float up from below: bump them together to keep them.',
+    'Stardust sparkles float on the field. Hit them with a moving planet to collect them before they fade. Breaking space junk and asteroids drops more.',
     'Hit a spacecraft flying by for extra points and Stardust.',
     'Spend Stardust in MY SPACE: grow your planets (Earth LV 4 gives a shield that saves you once) and upgrade your ship.',
     'Finish the DAILY goals for extra Stardust.',
