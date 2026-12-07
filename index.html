@@ -962,6 +962,7 @@ if('serviceWorker' in navigator){
     if(!Array.isArray(list)) return;
     junk=list.slice(0,7).map(k=>({ x:Number(k&&k.x), y:Number(k&&k.y), r:Number(k&&k.r), hp:Math.min(3,Number(k&&k.hp)), a:Number(k&&k.a)||0, g:1 }))
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
+    for(const k of junk) k.y=Math.min(k.y, DEAD_Y()-k.r-30);   // 예전 저장본에서 점선 아래에 있던 것은 위로 옮김
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
   function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left })) }; }
@@ -998,7 +999,8 @@ if('serviceWorker' in navigator){
   }
   function spawnJunk(){
     for(let n=0;n<30;n++){
-      const x=30+rand()*(W-60), y=110+rand()*320, r=10+rand()*4;
+      // 점선보다 위에만 생김: 점선 아래에 생기면 그 밑에 걸린 행성 때문에 더미가 멀어도 판이 끝났음 (2026-12-07)
+      const r=10+rand()*4, x=30+rand()*(W-60), y=100+rand()*Math.max(40, DEAD_Y()-r-130);
       if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+r+8) || junk.some(k=>Math.hypot(k.x-x,k.y-y)<52)) continue;
       junk.push({ x, y, r, hp:level>=8 ? 3 : 2, a:rand()*6, g:0 });
       return true;

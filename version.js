@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.10';
+var APP_VERSION = '1.11';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것]
 var APP_LOG = [
+  ['2026-12-07', '1.11', 'Fixed: space junk could appear below the dashed line, so a planet stuck under it ended the game even when the pile was far away. Junk now stays above the line.'],
   ['2026-12-07', '1.10', 'The dashed line is lower now (below SCORE), so the pile can grow longer before the game ends.'],
   ['2026-12-07', '1.9', 'Visiting planets no longer come at two levels in a row: after a visit, the next 3 levels have none.'],
   ['2026-12-07', '1.8', 'Black holes now throw planets sideways, and 3 hits in the middle make them vanish. Visiting planets wait in NEXT so you shoot them yourself. Big planets come less often in later levels; small planets go back up fast, big ones slowly. New SETTINGS switch: Explain new planets. The PLANET GUIDE now shows spacecraft, dwarf planets and TRAPPIST-1. New dwarf planet Ceres, found with the telescope (each level finds the next one).'],
