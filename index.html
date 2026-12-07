@@ -905,7 +905,7 @@ if('serviceWorker' in navigator){
     }
     endGame(); return true;
   }
-  let flyer=null, flyerIn=6, flyersThisLevel=0;
+  let flyer=null, flyerIn=6, flyersThisLevel=0, visitLv=-99;
   // 방해 요소: 레벨이 오를수록 종류와 수가 늘어남
   //  LV3 우주 쓰레기(막음) → LV5 우주돌(날아와 밀어냄) → LV7 블랙홀(끌어당겨 아래로 내던짐) → LV9 태양 폭풍
   // 우주 쓰레기·블랙홀은 판 도중에 갑자기 생기지 않고, 레벨이 오를 때 "LEVEL n" 글자와 함께 나타남
@@ -953,7 +953,7 @@ if('serviceWorker' in navigator){
   function roidMax(lv=level){ return lv<5 ? 0 : Math.min(4, 1+Math.floor((lv-5)/3)); }
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
-    levelNews=[]; overT=0; dropIn=3; flyer=null; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null;
+    levelNews=[]; overT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null;
     junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[];
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
@@ -963,12 +963,12 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left })) }; }
+  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
     dropIn=n(e.dropIn,dropIn,999); roidIn=n(e.roidIn,roidIn,999); flareIn=n(e.flareIn,flareIn,999);
-    flyerIn=n(e.flyerIn,flyerIn,999); flyersThisLevel=n(e.flyersThisLevel,0,9);
+    flyerIn=n(e.flyerIn,flyerIn,999); flyersThisLevel=n(e.flyersThisLevel,0,9); visitLv=n(e.visitLv,-99,1e4);
     const obj=(o,keys)=>o && typeof o==='object' && keys.every(k=>typeof o[k]==='number' && isFinite(o[k]) && Math.abs(o[k])<1e5);
     if(Array.isArray(e.roids)) roids=e.roids.slice(0,6).filter(k=>obj(k,['x','y','vx','vy','r','hp','a'])).map(k=>({x:k.x,y:k.y,vx:k.vx,vy:k.vy,r:Math.min(24,k.r),hp:k.hp,a:k.a}));
     if(Array.isArray(e.holes)) holes=e.holes.slice(0,3).filter(z=>obj(z,['x','y','t','life'])).map(z=>({x:z.x,y:z.y,t:z.t,life:Math.min(9e4,z.life),hp:typeof z.hp==='number' ? Math.max(0,Math.min(HOLE_HP,Math.round(z.hp))) : HOLE_HP}));
@@ -2264,12 +2264,14 @@ if('serviceWorker' in navigator){
   // 확률: 20% × (지금 나오는 행성보다 한 단계 클 때마다 절반) × (태양은 또 절반)
   function visitorChance(t){ const gap=t-maxTier()-1; return 0.2*Math.pow(0.5,gap)*(t===PLANETS.length-1 ? 0.5 : 1); }
   // 손님: 아직 못 가진 큰 행성 2개가 발사대 다음 순서(NEXT)에 들어옴. 내가 쏴서 둘을 박치기하면 MY SPACE로
+  //  한 번 오면 그 뒤 3레벨 동안은 안 옴 (연달아 나와서 형이 이상하게 느낌, 2026-12-07)
+  const VISIT_GAP=4;
   function maybeVisitor(){
-    if(level<3 || balls.some(b=>b.vis) || qv.some(Boolean)) return null;
+    if(level<3 || level-visitLv<VISIT_GAP || balls.some(b=>b.vis) || qv.some(Boolean)) return null;
     const own=loadOwn(); let t=-1;
     for(let k=maxTier()+1;k<PLANETS.length;k++) if(!own.includes(k)){ t=k; break; }
     if(t<0 || rand()>=visitorChance(t)) return null;
-    queue.splice(1, 0, t, t); qv.splice(1, 0, true, true);
+    queue.splice(1, 0, t, t); qv.splice(1, 0, true, true); visitLv=level;
     renderQueue(); sound(520,0.4,'sine',0.14);
     return t;
   }

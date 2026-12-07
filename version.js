@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.8';
+var APP_VERSION = '1.9';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것]
 var APP_LOG = [
+  ['2026-12-07', '1.9', 'Visiting planets no longer come at two levels in a row: after a visit, the next 3 levels have none.'],
   ['2026-12-07', '1.8', 'Black holes now throw planets sideways, and 3 hits in the middle make them vanish. Visiting planets wait in NEXT so you shoot them yourself. Big planets come less often in later levels; small planets go back up fast, big ones slowly. New SETTINGS switch: Explain new planets. The PLANET GUIDE now shows spacecraft, dwarf planets and TRAPPIST-1. New dwarf planet Ceres, found with the telescope (each level finds the next one).'],
   ['2026-12-07', '1.7', 'Three VERY RARE spacecraft (Mir, Skylab, Oumuamua) now pass by once in a long while, glowing gold. Halley’s Comet is rarer too. Collect all 10 planets to open the OTHER STARS page, then send your ship (LV 9) to TRAPPIST-1: each trip finds one of its seven planets.'],
   ['2026-12-07', '1.6', 'MY SPACE shows only the pages you have opened. New HANGAR page: your ship and the spacecraft you have met. Trips go to 8 places: farther ones need a higher ship LV, and upgrading makes every trip faster.'],
