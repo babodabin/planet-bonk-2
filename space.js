@@ -61,11 +61,13 @@
   ].map(([c,tier,tint,w,days],i)=>({ id:'t1'+c, name:'TRAPPIST-1 '+c, tier, tint, type:'Exoplanet · '+(i+1)+(['st','nd','rd'][i]||'th')+' from its star',
     size:'About '+w+'× as wide as Earth', facts:['A year here lasts about '+days+' Earth days.','Its real colors are unknown. This look is imaginary.'] }));
 
+  // MY SPACE 페이지: 처음엔 태양계 하나. 나머지는 열릴 때 하나씩 나타남
+  //  격납고 = 첫 우주선을 만나면 / TRAPPIST-1 = 태양계 행성을 모두 LV 5로 키우면
+  //  (오리온 성운 · 은하 중심은 나중에 업데이트로 추가: drawNebula · drawCore는 남겨 둠)
   const WORLDS = [
     { id:'solar', name:'SOLAR SYSTEM' },
-    { id:'trappist', name:'TRAPPIST-1 SYSTEM', about:'A real star with seven planets, about 40 light-years away.' },
-    { id:'nebula', name:'ORION NEBULA', about:'A cloud where new stars are born.' },
-    { id:'core', name:'GALAXY CENTER', about:'A giant black hole in the middle of the Milky Way.' }
+    { id:'hangar', name:'HANGAR', about:'Your ship and the spacecraft you have met. Tap your ship to upgrade it or send it on a trip.' },
+    { id:'trappist', name:'TRAPPIST-1 SYSTEM', about:'A real star with seven planets, about 40 light-years away.' }
   ];
 
   // ───────── 키우기 규칙 ─────────
@@ -110,13 +112,14 @@
   }
   function solarProgress(){ let n=0; for(let t=0;t<10;t++) if(api.isOwned(t)) n+=Math.min(5, levelOf('p'+t)); return n; }
   function exoProgress(){ let n=0; for(const e of EXO) if(found(e.id)) n+=levelOf(e.id); return n; }
-  function worldState(i){
-    if(i===0) return { open:true };
-    if(i===1){ const n=solarProgress(); return { open:n>=50, n, of:50, text:'Grow all 10 planets to LV 5 to open' }; }
-    const n=exoProgress();
-    if(i===2) return { open:false, n, of:35, text:'Grow all 7 planets of TRAPPIST-1 to LV 5 to open' };
-    return { open:false, text:'Open ORION NEBULA first' };
+  const shipsMet=()=>SHIP_IDS.filter(id=>(ships[id]||0)>0).length;
+  function worldOpen(id){
+    if(id==='solar') return true;
+    if(id==='hangar') return shipsMet()>0;
+    if(id==='trappist') return solarProgress()>=50;
+    return false;
   }
+  let pages=[WORLDS[0]];   // 지금 열린 페이지들 (MY SPACE를 열 때·위쪽 글을 고칠 때 다시 셈)
 
   // ───────── 우주선 그리기 (로고 없이 단순한 모양). 가운데가 원점, s = 절반 크기 ─────────
   function drawShip(c, id, s, t){
@@ -283,14 +286,37 @@
       if(o.ok) drawBody(c, o, s, v.n); else unknown(c, o.x, o.y, 8.5);
       hits.push({ kind:'body', id:o.id, x:o.x, y:o.y, r:o.ok ? o.r : 9 });
     }
-    // 잡은 우주선이 조용히 날아다님
+  }
+
+  // 격납고: 가운데 내 우주선(탐험 상태), 아래에 만난 우주선·혜성 8칸
+  function drawHangar(c, s, hits){
+    const v=view, k=v.k, H=v.bottom-v.top;
+    const st=PBShip.status(), size=30*k*(1+0.03*(PBShip.level()-1));
+    const sx=v.cx, sy=v.top+H*0.26+Math.sin(s*1.2)*3;
+    c.strokeStyle='rgba(255,255,255,0.08)'; c.lineWidth=1; c.setLineDash([3,6]);
+    c.beginPath(); c.ellipse(sx, sy+size*1.25, size*1.5, size*0.32, 0, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
+    c.save(); c.globalAlpha=st.away ? 0.3 : 1; c.translate(sx,sy); PBShip.draw(c, size, s, false); c.restore();
+    c.textAlign='center'; c.textBaseline='middle';
+    c.font=Math.round(15*Math.min(1.1,k))+'px "Special Elite", monospace';
+    c.fillStyle=st.ready ? '#ffd98a' : st.away ? '#9fc4ff' : '#c8cccc';
+    c.fillText(st.text, sx, sy+size*1.25+22*k);
+    if(st.ready){ c.font='22px "Special Elite", monospace'; c.fillText('!', sx, sy-size-12); }
+    hits.push({ kind:'myship', id:'myship', x:sx, y:sy, r:size+8 });
+    const small=Math.round(11*Math.min(1.1,k))+'px -apple-system, "Segoe UI", sans-serif';
+    const label=(t,x,y,col)=>{ c.font=small; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=col; c.fillText(t, x, y); };
+    label(shipsMet()+' / '+SHIP_IDS.length+' SPACECRAFT MET', sx, v.top+H*0.53, '#9a9f9f');
     SHIP_IDS.forEach((id,i)=>{
-      if(!found(id)) return;
-      const w=0.045+0.007*i, p=i*1.9, size=(8+i%3)*v.k*(1+0.3*(levelOf(id)-1));
-      const pos=q=>[v.cx+Math.cos(q*w*1.7+p)*v.rx*(0.55+0.4*Math.sin(p)), v.cy+Math.sin(q*w*2.3+p*1.3)*v.ry*0.92];
-      const [x,y]=pos(s), [x2,y2]=pos(s+0.2);
-      c.save(); c.translate(x,y); c.rotate(Math.atan2(y2-y,x2-x)); drawShip(c, id, size, s); c.restore();
-      hits.push({ kind:'ship', id, x, y, r:Math.max(size,11) });
+      const col=i%4, row=Math.floor(i/4), x=v.vw*(0.125+0.25*col), y=v.top+H*(0.66+0.2*row);
+      if(found(id)){
+        const sz=(id==='halley' ? 12 : 16)*k*(1+0.15*(levelOf(id)-1));
+        c.save(); c.translate(x, y+Math.sin(s*1.5+i)*2); c.rotate(-0.5+Math.sin(s*0.7+i)*0.1); drawShip(c, id, sz, s); c.restore();
+        label(SHIPS[id].name, x, y+28*k, '#c8cccc');
+        hits.push({ kind:'ship', id, x, y, r:22*k });
+      }else{
+        unknown(c, x, y, 10*k);
+        label('???', x, y+28*k, '#667070');
+        hits.push({ kind:'shipUnknown', id, x, y, r:22*k });
+      }
     });
   }
 
@@ -338,40 +364,34 @@
     v.n++; v.hits=[]; buildBudget=1;
     slide+=(page-slide)*(1-Math.exp(-Math.min(0.1,Math.max(0,s-lastS))*11)); lastS=s; if(Math.abs(page-slide)<0.002) slide=page;
     c.setTransform(1,0,0,1,0,0); c.drawImage(v.bg,0,0,v.bg.width*v.d,v.bg.height*v.d);
-    for(let i=0;i<WORLDS.length;i++){
+    for(let i=0;i<pages.length;i++){
       const off=(i-slide)*v.vw;
       if(Math.abs(off)>=v.vw) continue;
       c.save(); c.setTransform(v.d,0,0,v.d,off*v.d,0);
-      const open=worldState(i).open, hits=[];
-      if(!open) c.globalAlpha=0.5;
-      if(i===0) drawSolar(c, s, hits);
-      else if(i===1) drawTrappist(c, s, open, hits);
-      else if(i===2) drawNebula(c, s);
-      else drawCore(c, s);
+      const id=pages[i].id, hits=[];
+      if(id==='solar') drawSolar(c, s, hits);
+      else if(id==='hangar') drawHangar(c, s, hits);
+      else if(id==='trappist') drawTrappist(c, s, true, hits);
       c.restore();
-      if(i===page && open) v.hits=hits;
+      if(i===page) v.hits=hits;
     }
   }
 
   function renderTop(){
-    $('sp-name').textContent=WORLDS[page].name;
+    pages=WORLDS.filter(w=>worldOpen(w.id));
+    if(page>=pages.length) page=pages.length-1;
+    const w=pages[page];
+    $('sp-name').textContent=w.name;
     $('sp-dust').textContent='✦ '+dust+' STARDUST';
-    const st=worldState(page), hint=$('sp-hint'), lock=$('sp-lock');
+    const hint=$('sp-hint');
     const n=api.ownedCount();
-    hint.textContent = page===0 ? (n<api.PLANETS.length ? 'Bonk planets in the game to bring them here. '+n+' / '+api.PLANETS.length : 'All planets are here. Tap them to grow them.') : WORLDS[page].about;
-    lock.style.display = st.open ? 'none' : 'block';
-    if(!st.open){
-      lock.innerHTML='<b>LOCKED</b><span></span>'+(st.of ? '<div class="sp-bar"><i></i></div><em></em>' : '');
-      lock.querySelector('span').textContent=st.text;
-      if(st.of){
-        lock.querySelector('i').style.width=Math.min(100,st.n/st.of*100)+'%';
-        lock.querySelector('em').textContent=st.n+' / '+st.of+' levels';
-      }
-    }
+    hint.textContent = w.id==='solar' ? (n<api.PLANETS.length ? 'Bonk planets in the game to bring them here. '+n+' / '+api.PLANETS.length : 'All planets are here. Tap them to grow them.') : w.about;
+    $('sp-lock').style.display='none';
+    // 페이지가 하나뿐이면 점도 숨김
     const dots=$('sp-dots'); dots.innerHTML='';
-    WORLDS.forEach((w,i)=>{ const b=document.createElement('button'); b.type='button'; b.className=i===page?'on':''; b.setAttribute('aria-label', w.name); b.addEventListener('click', ()=>go(i)); dots.appendChild(b); });
+    if(pages.length>1) pages.forEach((p,i)=>{ const b=document.createElement('button'); b.type='button'; b.className=i===page?'on':''; b.setAttribute('aria-label', p.name); b.addEventListener('click', ()=>go(i)); dots.appendChild(b); });
   }
-  function go(i){ page=Math.max(0, Math.min(WORLDS.length-1, i)); renderTop(); }
+  function go(i){ page=Math.max(0, Math.min(pages.length-1, i)); renderTop(); }
 
   // ───────── 창 ─────────
   const el=(tag, cls, text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; };
@@ -463,6 +483,7 @@
   function shipCard(id, onDone){
     const sh=SHIPS[id], wrap=el('div','pb-card');
     wrap.append(shipCanvas(id,130), el('div','pb-name',sh.name.toUpperCase()), el('div','pb-type',sh.type), el('div','pb-fact',sh.fact));
+    if(shipsMet()===1){ const p=el('div','pb-fact','New in MY SPACE: the HANGAR page. Swipe to see your spacecraft.'); p.style.color='#ffd98a'; wrap.appendChild(p); }
     JPI.modal('NEW DISCOVERY', wrap, onDone, 'CONTINUE');
   }
 
@@ -499,6 +520,11 @@
     api.sound(520,0.1,'sine',0.1);
     if(best.kind==='myship') PBShip.panel();
     else if(best.kind==='ship') openShip(best.id);
+    else if(best.kind==='shipUnknown'){
+      const wrap=el('div','pb-card'), cv=document.createElement('canvas'); cv.style.width=cv.style.height='90px';
+      api.lockedIcon(cv, 90); wrap.append(cv, el('div','pb-fact', best.id==='halley' ? 'Something rare passes by now and then. Hit it in a game to meet it.' : 'A spacecraft you have not met yet. Hit one when it flies by in a game.'));
+      JPI.modal('???', wrap);
+    }
     else if(best.id===EARTH) openEarth();
     else if(found(best.id)) openBody(best.id);
     else openUnknown(best.id);

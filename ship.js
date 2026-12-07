@@ -10,21 +10,27 @@
     { type:'saucer',    name:'SAUCER',    lv:10, score:5, power:'SWAP: tap the launcher to swap with NEXT', color:'#5f9c6b' }
   ];
   const COST=[30,50,80,120,170,230,300,380,480];
-  // 탐험: 멀수록 오래 걸리고 별가루를 많이 가져옴. 이미 찾은 곳만 갈 수 있음
+  // 탐험: 멀수록 오래 걸리고 별가루를 많이 가져옴. 이미 찾은 곳만, 우주선 레벨(need)이 되어야 갈 수 있음
+  // 우주선 레벨을 올리면 같은 곳도 더 빨리 다녀옴 (LV 10이면 걸리는 시간이 약 절반)
   const TRIPS=[
-    { id:'p0', name:'Moon', min:10, dust:8 },
-    { id:'p2', name:'Mars', min:60, dust:25 },
-    { id:'p8', name:'Jupiter', min:180, dust:50 },
-    { id:'pluto', name:'Pluto', min:480, dust:90 }
+    { id:'p0', name:'Moon', need:1, min:10, dust:8 },
+    { id:'p3', name:'Venus', need:1, min:40, dust:18 },
+    { id:'p2', name:'Mars', need:1, min:60, dust:25 },
+    { id:'p8', name:'Jupiter', need:3, min:180, dust:50 },
+    { id:'p7', name:'Saturn', need:4, min:240, dust:65 },
+    { id:'p6', name:'Uranus', need:5, min:330, dust:80 },
+    { id:'p5', name:'Neptune', need:6, min:420, dust:95 },
+    { id:'pluto', name:'Pluto', need:8, min:480, dust:110 }
   ];
   const PARTS={ 2:'Landing lights', 3:'Side boosters', 4:'Brighter engine', 5:'Antenna', 6:'Wing lights', 7:'Twin engine flame', 8:'Shield glow', 9:'Long antenna', 10:'Golden trim' };
   let api=null, st=null;
 
   function valid(v){
     return !!v && typeof v==='object' && Number.isInteger(v.lv) && v.lv>=1 && v.lv<=MAX
-      && (v.trip===null || (!!v.trip && TRIPS.some(t=>t.id===v.trip.to) && Number.isFinite(v.trip.start) && v.trip.start>0 && v.trip.start<1e14));
+      && (v.trip===null || (!!v.trip && TRIPS.some(t=>t.id===v.trip.to) && Number.isFinite(v.trip.start) && v.trip.start>0 && v.trip.start<1e14
+        && (v.trip.ms===undefined || (Number.isFinite(v.trip.ms) && v.trip.ms>0 && v.trip.ms<1e9))));
   }
-  try{ const v=JSON.parse(localStorage.getItem(KEY)); if(valid(v)) st={ lv:v.lv, trip:v.trip ? { to:v.trip.to, start:v.trip.start } : null }; }catch(e){}
+  try{ const v=JSON.parse(localStorage.getItem(KEY)); if(valid(v)) st={ lv:v.lv, trip:v.trip ? { to:v.trip.to, start:v.trip.start, ms:v.trip.ms } : null }; }catch(e){}
   if(!st) st={ lv:1, trip:null };
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
   function stageIx(lv){ let i=0; STAGES.forEach((x,k)=>{ if(lv>=x.lv) i=k; }); return i; }
@@ -92,9 +98,19 @@
 
   // ───────── 탐험 ─────────
   const tripInfo=()=>st && st.trip ? TRIPS.find(t=>t.id===st.trip.to) : null;
-  function leftMs(){ const i=tripInfo(); if(!i) return 0; return Math.max(0, Math.min(i.min*60000, st.trip.start+i.min*60000-Date.now())); }
+  const speed=()=>1+0.1*(st.lv-1);
+  const tripMs=i=>Math.round(i.min*60000/speed());
+  // 떠날 때 정해진 시간 (떠난 뒤 업그레이드해도 이번 탐험 시간은 그대로). 옛 저장본은 지금 레벨로 계산
+  const tripDur=()=>{ const i=tripInfo(); return !i ? 0 : st.trip.ms || tripMs(i); };
+  function leftMs(){ const i=tripInfo(); if(!i) return 0; const d=tripDur(); return Math.max(0, Math.min(d, st.trip.start+d-Date.now())); }
   const ready=()=>!!tripInfo() && leftMs()<=0;
-  function progress(){ const i=tripInfo(); return i ? 1-leftMs()/(i.min*60000) : 0; }
+  function progress(){ const i=tripInfo(); return i ? 1-leftMs()/tripDur() : 0; }
+  function status(){
+    const i=tripInfo();
+    if(!i) return { text:'Ready for a trip', ready:false, away:false };
+    if(ready()) return { text:'Back from '+i.name+'! Tap to collect', ready:true, away:false };
+    return { text:'On a trip to '+i.name+'  ·  '+clock(leftMs())+' left', ready:false, away:true };
+  }
   const reward=i=>Math.round(i.dust*(1+0.1*(st.lv-1)));
   function clock(ms){ const m=Math.ceil(ms/60000); return m>=60 ? Math.floor(m/60)+'h '+(m%60 ? (m%60)+'m' : '') : m+'m'; }
 
@@ -112,7 +128,7 @@
       body.innerHTML='';
       const me=stage();
       body.append(el('div','pb-name',me.name));
-      const g=el('div','sp-grow'); g.append(el('div','','LV '+st.lv+' / '+MAX), el('div','sp-perk',(me.score ? '+'+me.score+(me.score===1?' point':' points')+' every bonk  ·  ' : '')+'Trips +'+(st.lv-1)*10+'% Stardust'));
+      const g=el('div','sp-grow'); g.append(el('div','','LV '+st.lv+' / '+MAX), el('div','sp-perk',(me.score ? '+'+me.score+(me.score===1?' point':' points')+' every bonk  ·  ' : '')+'Trips +'+(st.lv-1)*10+'% Stardust'+(st.lv>1 ? ', '+Math.round((1-1/speed())*100)+'% faster' : '')));
       if(st.lv<MAX){
         const c=COST[st.lv-1], b=el('button','sp-buy','UPGRADE  ✦ '+c); b.type='button'; b.disabled=api.dust()<c;
         b.addEventListener('click', ()=>{ if(!api.spend(c)) return; const was=stage(); st.lv++; save(); api.sound(stage()!==was ? 990 : 740,0.35,'sine',0.16); api.changed(); render(); });
@@ -140,10 +156,11 @@
         box.append(el('div','sp-have','On the way: '+now.name+'  ·  '+clock(leftMs())+' left'), bar);
         timer=setTimeout(()=>{ if(alive) render(); }, 5000);
       }else{
+        box.appendChild(el('div','sp-have','Farther places need a higher ship LV. Upgrading makes every trip faster.'));
         for(const i of TRIPS){
-          const ok=api.found(i.id), b=el('button','ms-trip'); b.type='button'; b.disabled=!ok;
-          b.append(el('span','', ok ? i.name : '???  (not found yet)'), el('b','', clock(i.min*60000)+'  ✦ '+reward(i)));
-          b.addEventListener('click', ()=>{ st.trip={ to:i.id, start:Date.now() }; save(); api.sound(420,0.5,'sine',0.14); api.changed(); render(); });
+          const found=api.found(i.id), lvOk=st.lv>=i.need, ok=found && lvOk, b=el('button','ms-trip'); b.type='button'; b.disabled=!ok;
+          b.append(el('span','', !found ? '???  (not found yet)' : lvOk ? i.name : i.name+'  ·  ship LV '+i.need), el('b','', clock(tripMs(i))+'  ✦ '+reward(i)));
+          b.addEventListener('click', ()=>{ if(!(api.found(i.id) && st.lv>=i.need) || st.trip) return; st.trip={ to:i.id, start:Date.now(), ms:tripMs(i) }; save(); api.sound(420,0.5,'sine',0.14); api.changed(); render(); });
           box.appendChild(b);
         }
       }
@@ -155,7 +172,7 @@
 
   window.PBShip={
     init(a){ api=a; }, panel, ready, progress, valid, paintLauncher,
-    tripTo:()=>st.trip ? st.trip.to : '',
+    tripTo:()=>st.trip ? st.trip.to : '', status,
     level:()=>st.lv, upright:()=>stage().type==='saucer' || stage().type==='satellite',
     draw(c, s, t, boost){ draw(c, stage().type, s, st.lv, stage().color, t, boost); },
     // 게임에서 쓰는 능력
