@@ -94,6 +94,7 @@
     'pb2-last':v=>v && isInt(v.s,1e6) && isInt(v.l,1000),
     'pb2-history':v=>Array.isArray(v) && v.length<=5 && v.every(g=>g && isInt(g.s,1e6) && isInt(g.l,1000) && /^\d{4}-\d\d-\d\d$/.test(g.d)),
     'pb2-ship':v=>PBShip.valid(v),
+    'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
     'pb2-daily':v=>v && /^\d{4}-\d\d-\d\d$/.test(v.day) && /^(\d{4}-\d\d-\d\d)?$/.test(v.last||'') && isInt(v.streak,100000) && Array.isArray(v.p) && v.p.length===3 && v.p.every(x=>isInt(x,1e6)) && Array.isArray(v.done) && v.done.length===3,
     'pb2-save':v=>v && Array.isArray(v.balls) && v.balls.length<=200 && v.balls.every(b=>b && isInt(b.tier,9) && coord(b.x) && coord(b.y) && coord(b.vx) && coord(b.vy) && isInt(b.id,1e9))
       && Array.isArray(v.queue) && v.queue.length===4 && v.queue.every(t=>isInt(t,9)) && isInt(v.level,1000) && v.level>=1 && isInt(v.popped,1e6)

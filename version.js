@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.6';
+var APP_VERSION = '1.7';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것]
 var APP_LOG = [
+  ['2026-12-07', '1.7', 'Three VERY RARE spacecraft (Mir, Skylab, Oumuamua) now pass by once in a long while, glowing gold. Halley’s Comet is rarer too. Collect all 10 planets to open the OTHER STARS page, then send your ship (LV 9) to TRAPPIST-1: each trip finds one of its seven planets.'],
   ['2026-12-07', '1.6', 'MY SPACE shows only the pages you have opened. New HANGAR page: your ship and the spacecraft you have met. Trips go to 8 places: farther ones need a higher ship LV, and upgrading makes every trip faster.'],
   ['2026-12-07', '1.5', 'Stardust sparkles now float on the field: hit them with a moving planet to collect them before they fade. Breaking space junk and asteroids drops sparkles too.'],
   ['2026-12-04', '1.4', 'Your first game starts right away with the short demo (HOW TO PLAY is in SETTINGS). HOW TO PLAY is shorter and up to date.'],

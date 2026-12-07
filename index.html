@@ -303,6 +303,7 @@
   .sp-dots button { width:44px; height:44px; background:none; border:none; padding:0; cursor:pointer; position:relative; }
   .sp-dots button::after { content:''; position:absolute; left:18px; top:18px; width:8px; height:8px; border-radius:50%; background:#3a4242; }
   .sp-dots button.on::after { background:#e8eaea; }
+  .sp-dots button.new::after { background:#e0b95a; box-shadow:0 0 6px #e0b95a; }
   #sp-lock { position:absolute; left:24px; right:24px; bottom:calc(var(--sb) + 104px); text-align:center; pointer-events:none; display:none;
     font-family:-apple-system,'Segoe UI',sans-serif; font-size:14px; line-height:1.6; color:#c8cccc; }
   #sp-lock b { display:block; font-family:'Special Elite',monospace; font-weight:400; font-size:22px; letter-spacing:0.16em; color:#e8eaea; }
@@ -966,7 +967,7 @@ if('serviceWorker' in navigator){
     if(obj(e.flare,['t'])) flare={ t:e.flare.t };
     dustIn=n(e.dustIn,dustIn,99);
     if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v','left'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), left:Math.max(1,Math.min(DUST_LIFE,Math.round(d.left))), t:0 }));
-    if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.SHIP_IDS.includes(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
+    if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.isShip(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
   }
   function warn(key, text, color){ if(warned[key]) return; warned[key]=true; toast={ text, color, life:1.2 }; }
@@ -1026,8 +1027,8 @@ if('serviceWorker' in navigator){
     return news;
   }
   function spawnFlyer(){
-    const id=PBSpace.SHIP_IDS[Math.floor(rand()*PBSpace.SHIP_IDS.length)];
-    const dir=rand()<0.5 ? 1 : -1, fast=id==='halley';
+    const id=PBSpace.pickFlyer(rand);
+    const dir=rand()<0.5 ? 1 : -1, fast=id==='halley' || id==='oumuamua';
     flyer={ id, dir, x:dir>0?-30:W+30, y0:80+rand()*190, y:0, v:(fast?1.9:1.1), t:0 };
     flyer.y=flyer.y0; flyersThisLevel++;
   }
@@ -1091,7 +1092,7 @@ if('serviceWorker' in navigator){
     }
   }
   function catchFlyer(){
-    const f=flyer, dustN=(f.id==='halley' ? 25 : 15)+PBSpace.shipBonus(f.id);
+    const f=flyer, dustN=(PBSpace.isRare(f.id) ? 40 : f.id==='halley' ? 25 : 15)+PBSpace.shipBonus(f.id);
     flyer=null;
     const pts=PBShip.catchPoints();
     popped+=pts; if(popped>record) record=popped;
@@ -1914,7 +1915,14 @@ if('serviceWorker' in navigator){
   }
   function drawFlyer(){
     if(!flyer) return;
-    ctx.save(); ctx.translate(flyer.x, flyer.y); if(flyer.dir<0) ctx.scale(-1,1);
+    ctx.save(); ctx.translate(flyer.x, flyer.y);
+    // 희귀한 것은 금빛으로 반짝임
+    if(PBSpace.isRare(flyer.id)){
+      const a=0.5+0.2*Math.sin(animT*6), g=ctx.createRadialGradient(0,0,4,0,0,30);
+      g.addColorStop(0,'rgba(255,225,150,'+a.toFixed(3)+')'); g.addColorStop(1,'rgba(255,200,90,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,30,0,Math.PI*2); ctx.fill();
+    }
+    if(flyer.dir<0) ctx.scale(-1,1);
     PBSpace.drawShip(ctx, flyer.id, 15, animT);
     ctx.restore();
   }

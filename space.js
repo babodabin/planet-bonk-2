@@ -35,9 +35,23 @@
     iss:    { name:'Space Station', type:'International Space Station', fact:'People have lived on the International Space Station without a break since 2000.' },
     webb:   { name:'James Webb', type:'Space telescope · 2021', fact:'The James Webb telescope works about 1.5 million km away from Earth.' },
     rocket: { name:'Reusable Rocket', type:'Modern rocket', fact:'A reusable rocket can land its booster and fly it again.' },
-    halley: { name:"Halley's Comet", type:'Comet', fact:"Halley's Comet comes back about every 76 years. Next time: 2061." }
+    halley: { name:"Halley's Comet", type:'Comet', fact:"Halley's Comet comes back about every 76 years. Next time: 2061." },
+    // 아주 희귀한 것: 우주선을 4종 이상 만난 뒤에만 지나가고, 하나 찾을 때마다 더 드물어짐
+    mir:    { name:'Mir', type:'Old space station · 1986–2001', fact:'Mir circled Earth for 15 years. People lived on it, and in 2001 it came down into the Pacific Ocean.', rare:true },
+    skylab: { name:'Skylab', type:'Old space station · 1973–1979', fact:'Skylab was the first American space station. It fell back to Earth in 1979.', rare:true },
+    oumuamua:{ name:'Oumuamua', type:'Visitor from another star · 2017', fact:'Oumuamua was the first object ever seen passing through our solar system from another star.', rare:true }
   };
-  const SHIP_IDS = Object.keys(SHIPS), SHIP_MAX=3;
+  const ALL_IDS = Object.keys(SHIPS), SHIP_IDS = ALL_IDS.filter(id=>!SHIPS[id].rare), RARE_IDS = ALL_IDS.filter(id=>SHIPS[id].rare), SHIP_MAX=3;
+  // 게임에서 지나갈 것 고르기. 핼리 혜성은 다른 것의 1/3, 희귀한 것은 아주 드물게
+  //  (한 판에 약 6~7번 지나감 → 하루 30분이면 첫 희귀한 것 약 4일, 둘째 약 8일, 셋째 약 15일)
+  const RARE_P = 0.012, HALLEY_W = 0.35;
+  function pickFlyer(r){
+    const met=shipsMet(), rareMet=RARE_IDS.filter(id=>ships[id]).length;
+    if(met>=4 && r()<RARE_P*Math.pow(0.5, rareMet)){ const left=RARE_IDS.filter(id=>!ships[id]), pool=left.length ? left : RARE_IDS; return pool[Math.floor(r()*pool.length)]; }
+    let x=r()*(SHIP_IDS.length-1+HALLEY_W);
+    for(const id of SHIP_IDS){ x-=id==='halley' ? HALLEY_W : 1; if(x<0) return id; }
+    return SHIP_IDS[0];
+  }
 
   // ───────── 위성: 행성을 키우면 하나씩 생김 (수성·금성은 실제로 위성이 없음) ─────────
   const MOONS = {
@@ -62,18 +76,18 @@
     size:'About '+w+'× as wide as Earth', facts:['A year here lasts about '+days+' Earth days.','Its real colors are unknown. This look is imaginary.'] }));
 
   // MY SPACE 페이지: 처음엔 태양계 하나. 나머지는 열릴 때 하나씩 나타남
-  //  격납고 = 첫 우주선을 만나면 / TRAPPIST-1 = 태양계 행성을 모두 LV 5로 키우면
+  //  격납고 = 첫 우주선을 만나면 / 다른 별 = 태양계 행성 10개를 모두 모으면 (TRAPPIST-1 행성은 우주선 탐험으로 찾음)
   //  (오리온 성운 · 은하 중심은 나중에 업데이트로 추가: drawNebula · drawCore는 남겨 둠)
   const WORLDS = [
     { id:'solar', name:'SOLAR SYSTEM' },
     { id:'hangar', name:'HANGAR', about:'Your ship and the spacecraft you have met. Tap your ship to upgrade it or send it on a trip.' },
-    { id:'trappist', name:'TRAPPIST-1 SYSTEM', about:'A real star with seven planets, about 40 light-years away.' }
+    { id:'trappist', name:'OTHER STARS', about:'TRAPPIST-1: a real star with seven planets, about 40 light-years away. Send your ship there to find them.' }
   ];
 
   // ───────── 키우기 규칙 ─────────
   const EARTH = 'p4';
   const STEP = [20,40,80,150,220,300,400,500,650];
-  const FIND_FAR = 60, FIND_EXO = 100;
+  const FIND_FAR = 60;
   // 게임에서 만나기 어려운 큰 행성은 별가루로도 찾을 수 있음 (막다른 길 방지)
   const FIND_PLANET = [0,40,60,80,0,150,200,250,300,400];
   let api = null;
@@ -110,16 +124,23 @@
     lv[id]=levelOf(id)+1; store(K.lv, lv);
     return true;
   }
-  function solarProgress(){ let n=0; for(let t=0;t<10;t++) if(api.isOwned(t)) n+=Math.min(5, levelOf('p'+t)); return n; }
   function exoProgress(){ let n=0; for(const e of EXO) if(found(e.id)) n+=levelOf(e.id); return n; }
   const shipsMet=()=>SHIP_IDS.filter(id=>(ships[id]||0)>0).length;
   function worldOpen(id){
     if(id==='solar') return true;
     if(id==='hangar') return shipsMet()>0;
-    if(id==='trappist') return solarProgress()>=50;
+    if(id==='trappist') return api.ownedCount()>=api.PLANETS.length || EXO.some(e=>found(e.id));
     return false;
   }
   let pages=[WORLDS[0]];   // 지금 열린 페이지들 (MY SPACE를 열 때·위쪽 글을 고칠 때 다시 셈)
+  // 아직 안 본 새 페이지는 아래 점이 금색
+  let seen=(()=>{ const v=load('pb2-pages',null); return Array.isArray(v) ? v.filter(x=>typeof x==='string') : ['solar']; })();
+  // TRAPPIST-1 탐험에서 돌아오면 아직 못 찾은 행성 하나를 찾음 (순서대로). 찾은 이름, 다 찾았으면 ''
+  function discover(){
+    const e=EXO.find(x=>!found(x.id));
+    if(!e) return '';
+    lv[e.id]=1; store(K.lv, lv); return e.name;
+  }
 
   // ───────── 우주선 그리기 (로고 없이 단순한 모양). 가운데가 원점, s = 절반 크기 ─────────
   function drawShip(c, id, s, t){
@@ -155,6 +176,25 @@
       c.fillStyle='#ff9d3c'; c.beginPath(); c.moveTo(-0.6*s,-0.14*s); c.lineTo((-0.75-f)*s,0); c.lineTo(-0.6*s,0.14*s); c.fill();
       c.fillStyle='#e3e7ea'; c.beginPath(); c.moveTo(-0.6*s,-0.2*s); c.lineTo(0.5*s,-0.2*s); c.quadraticCurveTo(0.9*s,-0.12*s,1*s,0); c.quadraticCurveTo(0.9*s,0.12*s,0.5*s,0.2*s); c.lineTo(-0.6*s,0.2*s); c.fill();
       c.fillStyle='#7d858b'; c.beginPath(); c.moveTo(-0.6*s,-0.2*s); c.lineTo(-0.8*s,-0.5*s); c.lineTo(-0.3*s,-0.2*s); c.moveTo(-0.6*s,0.2*s); c.lineTo(-0.8*s,0.5*s); c.lineTo(-0.3*s,0.2*s); c.fill();
+    }else if(id==='mir'){
+      // 가운데 모듈에서 여러 모듈이 뻗어 나간 모양
+      line(-1,0,1,0); line(0,-0.95,0,0.95);
+      box(-0.55,-0.14,1.1,0.28,'#c3c9ce'); box(-0.12,-0.7,0.24,1.4,'#b9bfc4');
+      for(const [x,y,w,h] of [[-0.95,-0.5,0.3,0.36],[-0.95,0.14,0.3,0.36],[0.65,-0.5,0.3,0.36],[0.65,0.14,0.3,0.36],[-0.42,-0.98,0.3,0.26],[0.12,0.72,0.3,0.26]]) box(x,y,w,h,'#4f6f9e');
+      disc(0,0,0.2,'#dfe4e7');
+    }else if(id==='skylab'){
+      // 긴 통 + 한쪽 큰 태양 전지판 + 바람개비 모양 전지판
+      box(-0.9,-0.22,1.3,0.44,'#d9d2b8'); box(0.4,-0.14,0.35,0.28,'#aab2b8');
+      box(-0.6,0.22,0.75,0.55,'#4f6f9e');
+      c.save(); c.translate(0.95*s,0); c.rotate((t||0)*0.4);
+      for(let i=0;i<4;i++){ c.rotate(Math.PI/2); c.fillStyle='#4f6f9e'; c.fillRect(0.08*s,-0.1*s,0.5*s,0.2*s); }
+      c.restore(); disc(0.95,0,0.12,'#dfe4e7');
+    }else if(id==='oumuamua'){
+      // 길쭉한 붉은 돌, 천천히 뒹굴며 지나감
+      c.save(); c.rotate(Math.sin((t||0)*0.8)*0.5);
+      c.fillStyle='#9a5a44'; c.beginPath(); c.ellipse(0,0,1*s,0.3*s,0,0,Math.PI*2); c.fill();
+      c.fillStyle='#c27a5c'; c.beginPath(); c.ellipse(-0.15*s,-0.08*s,0.65*s,0.14*s,0,0,Math.PI*2); c.fill();
+      c.restore();
     }else{ // 핼리 혜성
       const g=c.createLinearGradient(0.5*s,0,-1.9*s,0); g.addColorStop(0,'rgba(190,225,255,0.75)'); g.addColorStop(1,'rgba(120,180,255,0)');
       c.fillStyle=g; c.beginPath(); c.moveTo(0.5*s,-0.28*s); c.lineTo(-1.9*s,-0.6*s); c.lineTo(-1.9*s,0.6*s); c.lineTo(0.5*s,0.28*s); c.fill();
@@ -270,7 +310,8 @@
       const er=radius(R0[4], EARTH, v.k), a=s*0.35, size=13*v.k*(1+0.05*(PBShip.level()-1));
       const home=q=>[v.cx+Math.cos(q)*(er+22*v.k), v.cy+Math.sin(q)*(er*0.55+14*v.k)];
       let [x,y]=home(a), [nx,ny]=home(a+0.05);
-      const to=PBShip.tripTo(), hit=to && (all.find(o=>o.id===to) || hits.find(h=>h.id===to)), pr=PBShip.progress();
+      const to=PBShip.tripTo(), pr=PBShip.progress();
+      const hit=to && (all.find(o=>o.id===to) || hits.find(h=>h.id===to) || (to==='trappist' ? { x:v.vw+40, y:v.top-20 } : null));
       if(hit && !PBShip.ready()){
         const k=1-Math.abs(pr*2-1), hx=x, hy=y, dir=pr<0.5 ? 1 : -1;
         nx=(hit.x-hx)*dir; ny=(hit.y-hy)*dir; x=hx+(hit.x-hx)*k; y=hy+(hit.y-hy)*k; nx+=x; ny+=y;
@@ -292,7 +333,7 @@
   function drawHangar(c, s, hits){
     const v=view, k=v.k, H=v.bottom-v.top;
     const st=PBShip.status(), size=30*k*(1+0.03*(PBShip.level()-1));
-    const sx=v.cx, sy=v.top+H*0.26+Math.sin(s*1.2)*3;
+    const sx=v.cx, sy=v.top+H*0.2+Math.sin(s*1.2)*3;
     c.strokeStyle='rgba(255,255,255,0.08)'; c.lineWidth=1; c.setLineDash([3,6]);
     c.beginPath(); c.ellipse(sx, sy+size*1.25, size*1.5, size*0.32, 0, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
     c.save(); c.globalAlpha=st.away ? 0.3 : 1; c.translate(sx,sy); PBShip.draw(c, size, s, false); c.restore();
@@ -304,13 +345,20 @@
     hits.push({ kind:'myship', id:'myship', x:sx, y:sy, r:size+8 });
     const small=Math.round(11*Math.min(1.1,k))+'px -apple-system, "Segoe UI", sans-serif';
     const label=(t,x,y,col)=>{ c.font=small; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=col; c.fillText(t, x, y); };
-    label(shipsMet()+' / '+SHIP_IDS.length+' SPACECRAFT MET', sx, v.top+H*0.53, '#9a9f9f');
-    SHIP_IDS.forEach((id,i)=>{
-      const col=i%4, row=Math.floor(i/4), x=v.vw*(0.125+0.25*col), y=v.top+H*(0.66+0.2*row);
+    label(shipsMet()+' / '+SHIP_IDS.length+' SPACECRAFT MET', sx, v.top+H*0.42, '#9a9f9f');
+    // 희귀한 줄은 우주선을 4종 이상 만난 뒤에 보임 (그 전에는 지나가지 않음)
+    const rareRow=shipsMet()>=4 || RARE_IDS.some(found);
+    const slots=SHIP_IDS.map((id,i)=>({ id, i, x:v.vw*(0.125+0.25*(i%4)), y:v.top+H*(0.53+0.17*Math.floor(i/4)) }));
+    if(rareRow){
+      label('VERY RARE', sx, v.top+H*0.82, '#c9a95a');
+      RARE_IDS.forEach((id,j)=>slots.push({ id, i:8+j, x:v.vw*(0.25+0.25*j), y:v.top+H*0.91 }));
+    }
+    slots.forEach(({id,i,x,y})=>{
+      if(SHIPS[id].rare){ c.strokeStyle='rgba(224,185,90,0.35)'; c.lineWidth=1; c.beginPath(); c.arc(x, y, 20*k, 0, Math.PI*2); c.stroke(); }
       if(found(id)){
         const sz=(id==='halley' ? 12 : 16)*k*(1+0.15*(levelOf(id)-1));
         c.save(); c.translate(x, y+Math.sin(s*1.5+i)*2); c.rotate(-0.5+Math.sin(s*0.7+i)*0.1); drawShip(c, id, sz, s); c.restore();
-        label(SHIPS[id].name, x, y+28*k, '#c8cccc');
+        label(SHIPS[id].name, x, y+28*k, SHIPS[id].rare ? '#ffd98a' : '#c8cccc');
         hits.push({ kind:'ship', id, x, y, r:22*k });
       }else{
         unknown(c, x, y, 10*k);
@@ -381,6 +429,7 @@
     pages=WORLDS.filter(w=>worldOpen(w.id));
     if(page>=pages.length) page=pages.length-1;
     const w=pages[page];
+    if(!seen.includes(w.id)){ seen.push(w.id); store('pb2-pages', seen); }
     $('sp-name').textContent=w.name;
     $('sp-dust').textContent='✦ '+dust+' STARDUST';
     const hint=$('sp-hint');
@@ -389,7 +438,7 @@
     $('sp-lock').style.display='none';
     // 페이지가 하나뿐이면 점도 숨김
     const dots=$('sp-dots'); dots.innerHTML='';
-    if(pages.length>1) pages.forEach((p,i)=>{ const b=document.createElement('button'); b.type='button'; b.className=i===page?'on':''; b.setAttribute('aria-label', p.name); b.addEventListener('click', ()=>go(i)); dots.appendChild(b); });
+    if(pages.length>1) pages.forEach((p,i)=>{ const b=document.createElement('button'); b.type='button'; b.className=i===page?'on':seen.includes(p.id)?'':'new'; b.setAttribute('aria-label', p.name); b.addEventListener('click', ()=>go(i)); dots.appendChild(b); });
   }
   function go(i){ page=Math.max(0, Math.min(pages.length-1, i)); renderTop(); }
 
@@ -450,13 +499,14 @@
     api.lockedIcon(cv, 90); wrap.appendChild(cv);
     const planet = /^p\d$/.test(id) ? +id[1] : -1;
     // 태양계 행성은 망원경으로 못 찾음: 모은 점수 합계로만 생김
-    const price = planet>=0 ? 0 : FAR.some(f=>f.id===id) ? FIND_FAR : FIND_EXO;
+    const price = FAR.some(f=>f.id===id) ? FIND_FAR : 0;
     let close=()=>{};
     if(planet>=0){
       const nm=api.PLANETS[planet].name;
       wrap.appendChild(el('div','pb-fact', 'Bonk two '+nm+(nm.endsWith('s')?'es':'s')+' together in a game to bring '+nm+' here.'));
       wrap.appendChild(el('div','pb-fact', api.UNLOCK[planet]<=1 ? 'You meet it from the first level.' : 'It joins the game at LEVEL '+api.UNLOCK[planet]+'. Big planets sometimes visit earlier, two at a time.'));
     }
+    if(EXO.some(e=>e.id===id)) wrap.appendChild(el('div','pb-fact', 'A planet of TRAPPIST-1. Send your ship on a trip to TRAPPIST-1 to find it (ship LV 9). Each trip finds one planet.'));
     if(price){
       wrap.appendChild(el('div','pb-fact', planet>=0 ? 'Or search with your telescope.' : 'Something is out there, far away. Search with your telescope?'));
       const box=el('div','sp-grow'), b=el('button','sp-buy','SEARCH  ✦ '+price); b.type='button'; b.disabled=dust<price;
@@ -483,7 +533,8 @@
   function shipCard(id, onDone){
     const sh=SHIPS[id], wrap=el('div','pb-card');
     wrap.append(shipCanvas(id,130), el('div','pb-name',sh.name.toUpperCase()), el('div','pb-type',sh.type), el('div','pb-fact',sh.fact));
-    if(shipsMet()===1){ const p=el('div','pb-fact','New in MY SPACE: the HANGAR page. Swipe to see your spacecraft.'); p.style.color='#ffd98a'; wrap.appendChild(p); }
+    const note = sh.rare ? 'VERY RARE! Only a few people ever meet one.' : shipsMet()===1 && !RARE_IDS.some(found) ? 'New in MY SPACE: the HANGAR page. Swipe to see your spacecraft.' : '';
+    if(note){ const p=el('div','pb-fact',note); p.style.color='#ffd98a'; wrap.appendChild(p); }
     JPI.modal('NEW DISCOVERY', wrap, onDone, 'CONTINUE');
   }
 
@@ -522,7 +573,7 @@
     else if(best.kind==='ship') openShip(best.id);
     else if(best.kind==='shipUnknown'){
       const wrap=el('div','pb-card'), cv=document.createElement('canvas'); cv.style.width=cv.style.height='90px';
-      api.lockedIcon(cv, 90); wrap.append(cv, el('div','pb-fact', best.id==='halley' ? 'Something rare passes by now and then. Hit it in a game to meet it.' : 'A spacecraft you have not met yet. Hit one when it flies by in a game.'));
+      api.lockedIcon(cv, 90); wrap.append(cv, el('div','pb-fact', SHIPS[best.id].rare ? 'Something very rare. It almost never passes by. Keep your eyes open in your games!' : best.id==='halley' ? 'Something rare passes by now and then. Hit it in a game to meet it.' : 'A spacecraft you have not met yet. Hit one when it flies by in a game.'));
       JPI.modal('???', wrap);
     }
     else if(best.id===EARTH) openEarth();
@@ -544,7 +595,7 @@
 
   function init(a){
     api=a;
-    PBShip.init({ sound:a.sound, dust:()=>dust, spend, found, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
+    PBShip.init({ sound:a.sound, dust:()=>dust, spend, found:id=>id==='trappist' ? worldOpen('trappist') : found(id), discover, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
     $('sp-back').addEventListener('click', close);
     $('sp-guide').addEventListener('click', ()=>api.openGuide());
     window.addEventListener('resize', ()=>{ if(view) build(); });
@@ -561,7 +612,8 @@
   }
 
   window.PBSpace = {
-    init, open, save, earn, drawShip, shipCard, SHIP_IDS, SHIPS,
+    init, open, save, earn, drawShip, shipCard, SHIPS, pickFlyer,
+    isShip:id=>!!SHIPS[id], isRare:id=>!!(SHIPS[id] && SHIPS[id].rare),
     dust:()=>dust, bonkBonus, shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }
