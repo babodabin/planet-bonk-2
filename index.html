@@ -1136,9 +1136,19 @@ if('serviceWorker' in navigator){
       if(z.hp<=0) continue;
       const pull=0.16+Math.min(0.12,(level-7)*0.012);
       for(const b of balls){
-        if(b.dead || !b.armed || Math.hypot(b.vx,b.vy)<0.6) continue;
+        if(b.dead || !b.armed) continue;
         const dx=z.x-b.x, dy=z.y-b.y, d=Math.hypot(dx,dy);
-        if(d>140) continue;
+        // 태양은 너무 무거워서 몸이 블랙홀 가운데를 덮기만 하면 블랙홀이 한 번에 사라짐 (2026-12-07 형 선택)
+        if(b.tier===SUN){
+          if(d<b.r*0.6){
+            z.hp=0; z.life=z.t+30; dropDust(z.x, z.y, 3, dustValue()+2);
+            sparks(z.x, z.y, '#b79cff', 14, 2.4); sparks(z.x, z.y, '#ffb45c', 16, 2.6); JPI.vibrate(30);
+            toast={ text:'THE SUN BEAT THE BLACK HOLE!', color:'#ffb45c', life:1.4 }; sound(880,0.4,'sine',0.16);
+            break;
+          }
+          continue;   // 태양은 끌려가지도 않음
+        }
+        if(Math.hypot(b.vx,b.vy)<0.6 || d>140) continue;
         if(d<16){
           // 옆으로(조금 위로) 내던짐: 아래로 던지면 바닥으로 빠져 바로 끝나는 일이 많았음
           const side=b.vx>=0 ? 1 : -1, a=-(0.05+rand()*0.25)*Math.PI, v=5/Math.sqrt(PLANETS[b.tier].size);
@@ -2191,7 +2201,7 @@ if('serviceWorker' in navigator){
     'Finish the DAILY goals for extra Stardust.',
     'Watch out: space junk from LEVEL 3, asteroids from LEVEL 5, black holes from LEVEL 7 and solar flares from LEVEL 9. They arrive when a new LEVEL starts.',
     'The Sun is so hot that it burns up any space junk or asteroid it touches. Saturn and Jupiter break junk when they float into it.',
-    'Black holes pull planets in and throw them sideways. Throw a planet into the middle 3 times and the black hole is gone.',
+    'Black holes pull planets in and throw them sideways. Throw a planet into the middle 3 times and the black hole is gone. The Sun beats it in one go.',
     'Do not need the cards about new planets? Turn off "Explain new planets" in SETTINGS.'
   ];
   function onSettingChange(key, val){
