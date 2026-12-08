@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.15';
+var APP_VERSION = '1.16';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것]
 var APP_LOG = [
+  ['2026-12-08', '1.16', 'Much less space junk: at most 3 pieces (one more every 3 levels, from LEVEL 3), and every piece breaks in 2 hits. New TROPHIES on the menu: 14 goals that give Stardust. Two very rare stars, the Crab Nebula and Alpha Centauri A & B, can be found on any ship trip. HOW TO PLAY is shorter.'],
   ['2026-12-07', '1.15', 'The Sun beats a black hole in one go: when the Sun covers its middle, the black hole is gone. Black holes cannot pull the Sun.'],
   ['2026-12-07', '1.14', 'The Sun is so hot that it burns up any space junk or asteroid it touches.'],
   ['2026-12-07', '1.13', 'Big planets (Saturn, Jupiter and the Sun) now break space junk when they float into it, so a small piece of junk can no longer hold the Sun below the line.'],

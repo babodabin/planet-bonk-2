@@ -154,8 +154,8 @@
         const n=reward(now), b=el('button','sp-buy','COLLECT  ✦ '+n); b.type='button';
         b.addEventListener('click', ()=>{
           if(!ready()) return;
-          const far=st.trip.to==='trappist'; st.trip=null; save(); api.earn(n);
-          news=far ? api.discover() : ''; api.sound(news ? 990 : 880,0.3,'sine',0.16); api.changed(); render();
+          const far=st.trip.to==='trappist', star=api.findStar(now.min); st.trip=null; save(); api.earn(n);
+          news=[far ? api.discover() : '', star].filter(Boolean).join(' and '); api.sound(news ? 990 : 880,0.3,'sine',0.16); api.changed(); render();
         });
         box.append(el('div','sp-have','Back from '+now.name+'!'), b);
       }else if(now){

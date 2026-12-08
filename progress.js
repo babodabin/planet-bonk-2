@@ -81,6 +81,67 @@
     JPI.modal('DAILY GOALS', wrap);
   }
 
+  // ───────── 트로피(업적): 한 번 깨면 끝. 받을 때 별가루 ─────────
+  //  n: 모든 판을 합친 수 (bonk 박치기 · junk 부순 쓰레기 · hole 없앤 블랙홀 · spark 주운 반짝이)
+  //  나머지는 그때그때 상태를 봄 (최고 점수 · 최고 레벨 · 우주선 · MY SPACE 행성 · 우주선 LV)
+  const TKEY='pb2-trophy';
+  const TROPHIES=[
+    { id:'lv5',  text:'Reach LEVEL 5',  get:x=>x.bestLevel, n:5,  r:20 },
+    { id:'lv9',  text:'Reach LEVEL 9',  get:x=>x.bestLevel, n:9,  r:40 },
+    { id:'lv13', text:'Reach LEVEL 13, where the Sun joins', get:x=>x.bestLevel, n:13, r:100 },
+    { id:'sc100', text:'Score 100 in one game', get:x=>x.best, n:100, r:30 },
+    { id:'sc250', text:'Score 250 in one game', get:x=>x.best, n:250, r:80 },
+    { id:'b100', text:'Bonk 100 planets', get:x=>x.n.bonk, n:100, r:30 },
+    { id:'b1000', text:'Bonk 1000 planets', get:x=>x.n.bonk, n:1000, r:100 },
+    { id:'spark', text:'Pick up 100 Stardust sparkles', get:x=>x.n.spark, n:100, r:30 },
+    { id:'junk', text:'Break 20 pieces of space junk', get:x=>x.n.junk, n:20, r:30 },
+    { id:'hole', text:'Beat 5 black holes', get:x=>x.n.hole, n:5, r:50 },
+    { id:'ships', text:'Meet all 8 spacecraft', get:x=>x.ships, n:8, r:60 },
+    { id:'rare', text:'Meet a very rare spacecraft', get:x=>x.rare, n:1, r:50 },
+    { id:'ship10', text:'Upgrade your ship to LV 10', get:x=>x.shipLv, n:10, r:60 },
+    { id:'all10', text:'Bring all 10 planets to MY SPACE', get:x=>x.owned, n:10, r:100 }
+  ];
+  let tst=null, tdirty=false, tlook=()=>({});
+  function tstate(){
+    if(tst) return tst;
+    let v=null; try{ v=JSON.parse(localStorage.getItem(TKEY)); }catch(e){}
+    const n=v && v.n && typeof v.n==='object' ? v.n : {};
+    tst={ n:{ bonk:int(n.bonk), junk:int(n.junk), hole:int(n.hole), spark:int(n.spark) },
+      done:Array.isArray(v&&v.done) ? v.done.filter(id=>TROPHIES.some(t=>t.id===id)) : [] };
+    return tst;
+  }
+  function tsave(){ if(!tdirty) return; tdirty=false; try{ localStorage.setItem(TKEY, JSON.stringify(tstate())); }catch(e){} }
+  // 새로 깬 트로피 목록을 돌려줌 (별가루는 여기서 바로 줌)
+  function tcheck(){
+    const s=tstate(), x=Object.assign({ n:s.n }, tlook()), got=[];
+    for(const t of TROPHIES){
+      if(s.done.includes(t.id) || !((t.get(x)||0)>=t.n)) continue;
+      s.done.push(t.id); got.push(t); earn(t.r); tdirty=true;
+    }
+    tsave();
+    return got;
+  }
+  function tadd(kind, v){
+    const s=tstate();
+    if(!(kind in s.n)) return [];
+    s.n[kind]+=v||1; tdirty=true;
+    return tcheck();
+  }
+  function topen(){
+    tcheck();
+    const s=tstate(), x=Object.assign({ n:s.n }, tlook()), wrap=el('div','dy-list');
+    wrap.appendChild(el('div','dy-note', s.done.length+' / '+TROPHIES.length+' TROPHIES'));
+    for(const t of TROPHIES){
+      const ok=s.done.includes(t.id), p=Math.min(t.n, t.get(x)||0);
+      const row=el('div','dy-row'+(ok?' done':''));
+      const top=el('div','dy-top'); top.append(el('span','',(ok?'🏆 ':'')+t.text), el('b','', ok ? 'DONE' : '✦ '+t.r));
+      row.appendChild(top);
+      if(!ok && t.n>1){ const bar=el('div','sp-bar'), f=el('i'); f.style.width=Math.min(100,p/t.n*100)+'%'; bar.appendChild(f); row.append(bar, el('div','dy-num', p+' / '+t.n)); }
+      wrap.appendChild(row);
+    }
+    JPI.modal('TROPHIES', wrap);
+  }
+
   // ───────── 기록 지키기: 모든 기록을 글자 코드로 만들어 두었다가 되살림 ─────────
   // 순위표에 올린 기록(pb-best 등)은 기기마다 다르므로 넣지 않음
   const num=(v,max)=>typeof v==='number' && Number.isFinite(v) && v>=0 && v<=max;
@@ -94,6 +155,7 @@
     'pb2-last':v=>v && isInt(v.s,1e6) && isInt(v.l,1000),
     'pb2-history':v=>Array.isArray(v) && v.length<=5 && v.every(g=>g && isInt(g.s,1e6) && isInt(g.l,1000) && /^\d{4}-\d\d-\d\d$/.test(g.d)),
     'pb2-ship':v=>PBShip.valid(v),
+    'pb2-trophy':v=>v && typeof v==='object' && map(v.n, x=>isInt(x,1e7)) && Array.isArray(v.done) && v.done.length<=50 && v.done.every(x=>typeof x==='string' && x.length<12),
     'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
     'pb2-daily':v=>v && /^\d{4}-\d\d-\d\d$/.test(v.day) && /^(\d{4}-\d\d-\d\d)?$/.test(v.last||'') && isInt(v.streak,100000) && Array.isArray(v.p) && v.p.length===3 && v.p.every(x=>isInt(x,1e6)) && Array.isArray(v.done) && v.done.length===3,
     'pb2-save':v=>v && Array.isArray(v.balls) && v.balls.length<=200 && v.balls.every(b=>b && isInt(b.tier,9) && coord(b.x) && coord(b.y) && coord(b.vx) && coord(b.vy) && isInt(b.id,1e9))
@@ -166,5 +228,6 @@
   }
 
   window.PBDaily = { on, save, label, open, init(fn){ earn=fn; state(); } };
+  window.PBTrophy = { add:tadd, check:tcheck, open:topen, count:()=>tstate().done.length, total:TROPHIES.length, init(look){ tlook=look; } };
   window.PBBackup = { open:openBackup, makeCode, readCode };
 })();

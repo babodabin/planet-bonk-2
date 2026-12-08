@@ -77,6 +77,56 @@
   ].map(([c,tier,tint,w,days],i)=>({ id:'t1'+c, name:'TRAPPIST-1 '+c, tier, tint, type:'Exoplanet · '+(i+1)+(['st','nd','rd'][i]||'th')+' from its star',
     size:'About '+w+'× as wide as Earth', facts:['A year here lasts about '+days+' Earth days.','Its real colors are unknown. This look is imaginary.'] }));
 
+  // 아주 희귀한 별 두 개: 어느 탐험에서나 아주 가끔 찾음 (먼 탐험일수록 잘 찾음). OTHER STARS 페이지 구석에 보임 (2026-12-08)
+  const STARS = [
+    { id:'crab', name:'Crab Nebula', type:'What is left of an exploded star', at:[0.13,0.1],
+      facts:['People saw this star explode in the year 1054. For weeks it was bright enough to see in the daytime.','In its middle, a tiny dead star spins about 30 times every second.'] },
+    { id:'acen', name:'Alpha Centauri A & B', type:'Twin stars · about 4.4 light-years away', at:[0.87,0.9],
+      facts:['Two suns that circle each other once every 80 years.','They are the closest stars to our Sun that you can see without a telescope.'] }
+  ];
+  // 탐험에서 돌아올 때 찾을 확률: 1% + 먼 정도(최대 9%), 하나 찾을 때마다 절반
+  function findStar(min){
+    const left=STARS.filter(x=>!lv[x.id]);
+    if(!left.length) return '';
+    const p=(0.01+0.09*Math.min(1, (min||0)/720))*Math.pow(0.5, STARS.length-left.length);
+    if(Math.random()>=p) return '';
+    const x=left[Math.floor(Math.random()*left.length)];
+    lv[x.id]=1; store(K.lv, lv); return x.name;
+  }
+  function drawStar(c, id, x, y, r, s){
+    c.save();
+    if(id==='crab'){
+      // 초신성 잔해: 주황·파랑 구름 + 가운데에서 깜빡이는 작은 별
+      const cols=['255,140,70','120,160,255','255,200,120','200,90,140'];
+      for(let i=0;i<8;i++){
+        const a=i*0.8+0.3, q=r*(0.2+0.35*((i*37)%10)/10), px=x+Math.cos(a)*q, py=y+Math.sin(a)*q*0.75, rr=r*(0.45+0.08*(i%3));
+        const g=c.createRadialGradient(px,py,0,px,py,rr); g.addColorStop(0,'rgba('+cols[i%4]+',0.42)'); g.addColorStop(1,'rgba('+cols[i%4]+',0)');
+        c.fillStyle=g; c.beginPath(); c.arc(px,py,rr,0,Math.PI*2); c.fill();
+      }
+      c.globalAlpha=0.55+0.45*Math.abs(Math.sin(s*6)); c.fillStyle='#fff'; c.beginPath(); c.arc(x,y,Math.max(1.2,r*0.09),0,Math.PI*2); c.fill();
+    }else{
+      // 쌍둥이 별: 노란 별과 주황 별이 서로 돌아감
+      const a=s*0.5, d=r*0.42;
+      [[Math.cos(a),Math.sin(a),'255,236,170',0.42],[-Math.cos(a),-Math.sin(a),'255,180,110',0.34]].forEach(([dx,dy,col,k])=>{
+        const px=x+dx*d, py=y+dy*d*0.6, rr=r*k;
+        const g=c.createRadialGradient(px,py,rr*0.3,px,py,rr*2.2); g.addColorStop(0,'rgba('+col+',0.5)'); g.addColorStop(1,'rgba('+col+',0)');
+        c.fillStyle=g; c.beginPath(); c.arc(px,py,rr*2.2,0,Math.PI*2); c.fill();
+        c.fillStyle='rgb('+col+')'; c.beginPath(); c.arc(px,py,rr,0,Math.PI*2); c.fill();
+      });
+    }
+    c.restore();
+  }
+  function openStar(id){
+    const st=STARS.find(x=>x.id===id), wrap=el('div','pb-card'), cv=document.createElement('canvas'), d=Math.min(window.devicePixelRatio||1,2);
+    cv.style.width=cv.style.height='120px'; cv.width=cv.height=120*d;
+    let on=true; const paint=now=>{ if(!on) return; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,120,120); drawStar(c, id, 60, 60, 46, now/1000); requestAnimationFrame(paint); };
+    requestAnimationFrame(paint);
+    const facts=el('div','pb-facts'); for(const f of st.facts) facts.appendChild(el('p','',f));
+    const note=el('div','pb-fact','VERY RARE! Found on a ship trip.'); note.style.color='#ffd98a';
+    wrap.append(cv, el('div','pb-name',st.name.toUpperCase()), el('div','pb-type',st.type), facts, note);
+    JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
+  }
+
   // MY SPACE 페이지: 처음엔 태양계 하나. 나머지는 열릴 때 하나씩 나타남
   //  격납고 = 첫 우주선을 만나면 / 다른 별 = 태양계 행성 10개를 모두 모으면 (TRAPPIST-1 행성은 우주선 탐험으로 찾음)
   //  (오리온 성운 · 은하 중심은 나중에 업데이트로 추가: drawNebula · drawCore는 남겨 둠)
@@ -133,7 +183,7 @@
   function worldOpen(id){
     if(id==='solar') return true;
     if(id==='hangar') return shipsMet()>0;
-    if(id==='trappist') return api.ownedCount()>=api.PLANETS.length || EXO.some(e=>found(e.id));
+    if(id==='trappist') return api.ownedCount()>=api.PLANETS.length || EXO.some(e=>found(e.id)) || STARS.some(x=>lv[x.id]);
     return false;
   }
   let pages=[WORLDS[0]];   // 지금 열린 페이지들 (MY SPACE를 열 때·위쪽 글을 고칠 때 다시 셈)
@@ -385,6 +435,12 @@
       if(ok) drawBody(c, { b, r, x, y }, s, v.n); else unknown(c, x, y, 8.5);
       hits.push({ kind:'body', id:b.id, x, y, r:Math.max(r,9) });
     });
+    // 구석의 아주 희귀한 별
+    for(const st of STARS){
+      const x=v.vw*st.at[0], y=v.top+(v.bottom-v.top)*st.at[1];
+      if(lv[st.id]) drawStar(c, st.id, x, y, 22*v.k, s); else unknown(c, x, y, 7);
+      hits.push({ kind:'star', id:st.id, x, y, r:16*v.k });
+    }
   }
   function drawNebula(c, s){
     const v=view, rnd=api.seeded(77);
@@ -544,7 +600,10 @@
     return [
       { title:'SPACECRAFT', items:ALL_IDS.map(ship), how:howShip },
       { title:'DWARF PLANETS', items:FAR.map(body), how:()=>'Upgrade your telescope in MY SPACE (tap a ? at the edge of the solar system). Each level finds the next one.' },
-      { title:'TRAPPIST-1', items:EXO.map(body), how:()=>'Collect all 10 planets to open OTHER STARS. Then send your ship (LV 9) on trips to TRAPPIST-1.' }
+      { title:'TRAPPIST-1', items:EXO.map(body), how:()=>'Collect all 10 planets to open OTHER STARS. Then send your ship (LV 9) on trips to TRAPPIST-1.' },
+      { title:'VERY RARE STARS', items:STARS.map(st=>{ const ok=!!lv[st.id]; return { id:st.id, name:ok ? st.name : '???', type:ok ? st.type : 'Very rare', facts:ok ? st.facts : [], ok, rare:true,
+        paint:(cv,css)=>{ if(!ok){ api.lockedIcon(cv, css); return ()=>{}; } const d=Math.min(window.devicePixelRatio||1,2); cv.width=cv.height=css*d; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); drawStar(c, st.id, css/2, css/2, css*0.38, 1); return ()=>{}; } }; }),
+        how:()=>'Any ship trip might find one. Long trips find them more often.' }
     ];
   }
   // 게임 중 처음 잡았을 때 보여 주는 카드
@@ -594,6 +653,14 @@
       api.lockedIcon(cv, 90); wrap.append(cv, el('div','pb-fact', SHIPS[best.id].rare ? 'Something very rare. It almost never passes by. Keep your eyes open in your games!' : best.id==='halley' ? 'Something rare passes by now and then. Hit it in a game to meet it.' : 'A spacecraft you have not met yet. Hit one when it flies by in a game.'));
       JPI.modal('???', wrap);
     }
+    else if(best.kind==='star'){
+      if(lv[best.id]) openStar(best.id);
+      else{
+        const wrap=el('div','pb-card'), cv=document.createElement('canvas'); cv.style.width=cv.style.height='90px';
+        api.lockedIcon(cv, 90); wrap.append(cv, el('div','pb-fact','Something very rare, far away. Any ship trip might find it, and long trips find it more often.'));
+        JPI.modal('???', wrap);
+      }
+    }
     else if(best.id===EARTH) openEarth();
     else if(found(best.id)) openBody(best.id);
     else openUnknown(best.id);
@@ -613,7 +680,7 @@
 
   function init(a){
     api=a;
-    PBShip.init({ sound:a.sound, dust:()=>dust, spend, found:id=>id==='trappist' ? worldOpen('trappist') : found(id), discover, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
+    PBShip.init({ sound:a.sound, dust:()=>dust, spend, found:id=>id==='trappist' ? worldOpen('trappist') : found(id), discover, findStar, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
     $('sp-back').addEventListener('click', close);
     $('sp-guide').addEventListener('click', ()=>api.openGuide());
     window.addEventListener('resize', ()=>{ if(view) build(); });
@@ -632,7 +699,8 @@
   window.PBSpace = {
     init, open, save, earn, drawShip, shipCard, SHIPS, pickFlyer, guideSections,
     isShip:id=>!!SHIPS[id], isRare:id=>!!(SHIPS[id] && SHIPS[id].rare),
-    dust:()=>dust, bonkBonus, shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
+    dust:()=>dust, bonkBonus,
+    stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }
   };
