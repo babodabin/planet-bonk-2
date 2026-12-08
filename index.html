@@ -163,6 +163,9 @@
   .go-score { font-size:clamp(54px,16vw,76px); line-height:1.05; color:#e8eaea; letter-spacing:0.04em;
     text-shadow:0 0 16px rgba(255,255,255,0.35); }
   .go-sub { font-size:clamp(13px,3.6vw,16px); letter-spacing:0.18em; color:#8a9090; }
+  /* 이번 판에 MY SPACE에 온 행성: 여러 개면 화면 밖으로 넘치던 것 → 줄을 바꿔 보이게 (2026-12-08) */
+  .go-own { color:#ffd98a; max-width:300px; margin:2px auto 0; line-height:1.45; }
+  .go-own span { font-size:0.85em; letter-spacing:0.08em; }
   .go-best { font-size:clamp(14px,3.8vw,17px); letter-spacing:0.18em; color:#9fe0a6; margin-top:4px;
     text-shadow:0 0 10px rgba(120,230,140,0.45); }
   #rank-line {
@@ -1373,7 +1376,7 @@ if('serviceWorker' in navigator){
       +(gameDust>0 ? '<div class="go-sub" style="color:#ffd98a">✦ '+gameDust+' STARDUST</div>' : '')
       +(dailyWon>0 ? '<div class="go-sub" style="color:#9fe0a6">DAILY GOAL ✦ '+dailyWon+'</div>' : '')
       +(popped>prevBest && popped>0 ? '<div class="go-best">NEW BEST!</div>' : '<div class="go-sub">BEST '+record+'</div>')
-      +(ownedThisGame.length ? '<div class="go-sub" style="color:#ffd98a">NEW IN MY SPACE: '+ownedThisGame.map(t=>PLANETS[t].name.toUpperCase()).join(', ')+'</div>' : '');
+      +(ownedThisGame.length ? '<div class="go-sub go-own">NEW IN MY SPACE'+(ownedThisGame.length>1 ? ' ('+ownedThisGame.length+')' : '')+'<br><span>'+ownedThisGame.map(t=>PLANETS[t].name.toUpperCase()).join(', ')+'</span></div>' : '');
     overlayHint.style.display='none';
     startBtn.textContent='RETRY';
     startBtn.classList.remove('secondary'); startBtn.style.order='0';
