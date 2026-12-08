@@ -1001,9 +1001,9 @@ if('serviceWorker' in navigator){
   //  - 몇 번 쏠 때마다 하나씩 생김 (판 위에 최대 3개)
   //  - 우주 쓰레기·우주돌을 부수면 그 자리에 떨어짐
   let dusts=[], dustIn=3, pops=[];
-  // 반짝이 별가루는 시간이 지나면 사라짐: 보통 8초, 무지개 반짝이 10초. 마지막 2초는 깜빡임
-  //  (전에는 쏜 횟수(8번)로만 사라져서, 쏘지 않고 기다리면 계속 남았음 — 형 2026-12-08)
-  const DUST_LIFE=8, DUST_R=9, DUST_TIME=480, SHARD_TIME=600;
+  // 반짝이 별가루는 시간이 지나면 사라짐: 보통 5초, 무지개 반짝이 7초. 마지막 1.5초는 깜빡임
+  //  (전에는 쏜 횟수(8번)로만 사라져서, 쏘지 않고 기다리면 계속 남았음. 8초도 느리다고 해서 5초로 — 형 2026-12-08)
+  const DUST_LIFE=8, DUST_R=9, DUST_TIME=300, SHARD_TIME=420;
   const dustTime=d=>d.shard ? SHARD_TIME : DUST_TIME;
   function dustValue(){ return 2+Math.floor(level/3); }
   function addDust(x, y, v, vx, vy){
@@ -2108,7 +2108,7 @@ if('serviceWorker' in navigator){
     if(!dusts.length) return;
     ctx.save();
     for(const d of dusts){
-      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=dustTime(d)-(d.age||0)<120 ? 0.25+0.45*Math.abs(Math.sin(animT*9)) : 1, R=DUST_R*tw*(d.shard ? 1.35 : 1);
+      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=dustTime(d)-(d.age||0)<90 ? 0.25+0.45*Math.abs(Math.sin(animT*9)) : 1, R=DUST_R*tw*(d.shard ? 1.35 : 1);
       ctx.globalAlpha=0.25*fade; ctx.fillStyle=d.shard ? 'hsl('+Math.round((animT*160+d.t*40)%360)+',90%,65%)' : '#ffd98a';
       ctx.beginPath(); ctx.arc(d.x, d.y, R*1.6, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha=fade;
