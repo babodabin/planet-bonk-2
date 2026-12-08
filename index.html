@@ -166,6 +166,9 @@
   /* 이번 판에 MY SPACE에 온 행성: 여러 개면 화면 밖으로 넘치던 것 → 줄을 바꿔 보이게 (2026-12-08) */
   .go-own { color:#ffd98a; max-width:300px; margin:2px auto 0; line-height:1.45; }
   .go-own span { font-size:0.85em; letter-spacing:0.08em; }
+  /* 게임이 끝난 까닭 */
+  .go-why { color:#ff8a7a; max-width:300px; margin:6px auto 2px; line-height:1.45; font-size:clamp(12px,3.4vw,15px); letter-spacing:0.1em; }
+  .go-why span { color:#9a9f9f; font-family:-apple-system,'Apple SD Gothic Neo',sans-serif; letter-spacing:0; font-size:0.9em; }
   .go-best { font-size:clamp(14px,3.8vw,17px); letter-spacing:0.18em; color:#9fe0a6; margin-top:4px;
     text-shadow:0 0 10px rgba(120,230,140,0.45); }
   #rank-line {
@@ -784,6 +787,7 @@ if('serviceWorker' in navigator){
   }
 
   function newGame(){
+    lastLoss=null;
     balls=[]; particles=[]; pairCooldown.clear();
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
     level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
@@ -905,6 +909,7 @@ if('serviceWorker' in navigator){
     const list=balls.filter(b=>!b.dead && b.armed && b.vx===0 && b.vy===0).sort((a,c)=>a.y-c.y);
     for(const b of list){
       b.stuck=true;
+      if(b.grace>0) b.grace--;
       const d=riseSpeed(b.tier);
       let tx=b.x, ty=Math.max(b.r, b.y-d);
       if(b.y-ty<0.02) continue;              // 천장에 붙음
@@ -945,7 +950,7 @@ if('serviceWorker' in navigator){
   }
   function deadCheck(){
     let low=null; junkHeld=[];
-    const past=balls.filter(b=>!b.dead && b.armed && b.stuck && b.y+b.r>DEAD_Y());
+    const past=balls.filter(b=>!b.dead && b.armed && b.stuck && !(b.grace>0) && b.y+b.r>DEAD_Y());
     if(past.length){
       const linked=junk.length ? ceilingLinked(balls.filter(b=>!b.dead && b.armed && b.stuck)) : null;
       for(const b of past){
@@ -959,8 +964,9 @@ if('serviceWorker' in navigator){
       overT=0;
       if(!junkHeld.length){ junkT=0; return false; }
       if(++junkT<JUNK_WAIT) return false;
-      junkT=0; low=junkHeld.reduce((p,b)=>b.y>p.y ? b : p);
+      junkT=0; low=junkHeld.reduce((p,b)=>b.y>p.y ? b : p); low.why='junk';
     }else{
+      low.why='line';
       if(++overT<100) return false;
       overT=0;
     }
@@ -970,7 +976,7 @@ if('serviceWorker' in navigator){
       sparks(low.x, low.y, '#7ab8ff', 14, 2.2); sound(300, 0.35, 'sine', 0.18); JPI.vibrate(50);
       return false;
     }
-    endGame(); return true;
+    endGame(low); return true;
   }
   let flyer=null, flyerIn=6, flyersThisLevel=0, visitLv=-99;
   // 방해 요소: 레벨이 오를수록 종류와 수가 늘어남
@@ -1057,16 +1063,34 @@ if('serviceWorker' in navigator){
     sparks(b.x, r, PLANETS[b.tier].color, 8, 1.4); sound(300,0.15,'sine',0.1);
     say({ text:'FELL OUT — BACK ON TOP', color:'#9fc4ff', life:1.1 });
   }
+  // 저절로 생기는 행성: 거의 작은 행성 (큰 행성은 내가 쏘는 것으로 만나게, 해왕성 이상은 아주 드물게 3%)
+  //  (2026-12-08 형: 새 행성은 내가 쏘는 걸로, 큰 행성이 스스로 생기는 건 아주 적은 확률로)
+  function dropTier(){
+    const top=maxTier();
+    if(top>=5 && rand()<0.03) return 5+Math.floor(rand()*(top-4));
+    const w=[4,3,2,1.5,1], n=Math.min(top,4);
+    let sum=0; for(let t=0;t<=n;t++) sum+=w[t];
+    let r=rand()*sum;
+    for(let t=0;t<=n;t++){ r-=w[t]; if(r<0) return t; }
+    return 0;
+  }
+  // 판 가운데쯤에서 생겨나 중력으로 위로 떠오름 (전에는 맨 위에서 생김. 중력이 이 게임의 매력 — 형 2026-12-08)
+  //  다른 것과 겹치지 않는 자리를 찾고, 없으면 맨 위에서 생김. 떠오르는 동안(grace)은 점선 판정에서 빼 줌
   function dropOne(){
-    const t=randTier(), r=radiusOf(t), x=r+rand()*(W-2*r);
-    balls.push({ id:ballSeq++, x, y:r, vx:0, vy:0, tier:t, r:r*0.25, g:0, armed:true, dead:false });
-    sparks(x, r, PLANETS[t].color, 8, 1.4); warn('drop','INCOMING PLANET','#9fc4ff'); sound(300,0.15,'sine',0.1);
+    const t=dropTier(), r=radiusOf(t);
+    let x=0, y=0, ok=false;
+    const free=(x,y)=>balls.every(o=>o.dead || Math.hypot(o.x-x,o.y-y)>o.r+r+4)
+      && junk.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r+4) && roids.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r+4) && holes.every(z=>Math.hypot(z.x-x,z.y-y)>r+40);
+    for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.58+0.14*rand()); ok=free(x,y); }
+    if(!ok){ y=r; x=r+rand()*(W-2*r); }
+    balls.push({ id:ballSeq++, x, y, vx:0, vy:0, tier:t, r:r*0.25, g:0, armed:true, dead:false, grace:ok ? 180 : 0 });
+    sparks(x, y, PLANETS[t].color, 10, 1.6); warn('drop','NEW PLANET — IT FLOATS UP','#9fc4ff'); sound(300,0.15,'sine',0.1);
   }
   function onShot(firedId){
     for(const d of dusts) d.left--;
     dusts=dusts.filter(d=>d.left>0);
     if(--dustIn<=0){ spawnDust(); dustIn=5+Math.floor(rand()*3); }
-    if(--dropIn<=0){ dropOne(); dropIn=Math.max(2, 4-Math.floor((level-1)/3)); }
+    if(--dropIn<=0){ dropOne(); dropIn=Math.max(3, 5-Math.floor((level-1)/4)); }
     if(!flyer && flyersThisLevel<3 && --flyerIn<=0){ spawnFlyer(); flyerIn=6+Math.floor(rand()*5); }
     if(level>=5 && --roidIn<=0){ for(let i=roids.length;i<roidMax();i++) spawnRoid(); roidIn=Math.max(2, 5-Math.floor((level-5)/3)); }
     if(level>=9 && !flare && --flareIn<=0){ flare={ t:0 }; flareIn=Math.max(4, 8-Math.floor((level-9)/2)); warn('flare','SOLAR FLARE!','#ffb45c'); sound(200,0.6,'sawtooth',0.1); }
@@ -1381,8 +1405,11 @@ if('serviceWorker' in navigator){
   }
 
   // 게임 오버: 이번 점수와 세계 순위만 크게. 지난 기록(TOP 5)은 RANKING → MY BEST에서 봄
-  function endGame(){
+  // 게임이 끝난 까닭 (점선을 넘은 행성 / 쓰레기에 걸린 행성). 그 행성은 끝난 화면 뒤에서 빨갛게 깜빡임
+  let lastLoss=null;
+  function endGame(low){
     running=false; bigText=null; slowMo=0;
+    lastLoss=low ? { b:low, why:low.why==='junk' ? 'junk' : 'line' } : null;
     daily('game', 1); daily('score', popped);
     PBSpace.save(); PBDaily.save();
     clearProgress();
@@ -1394,6 +1421,7 @@ if('serviceWorker' in navigator){
       +'<div class="go-sub">SCORE · LEVEL '+level+'</div>'
       +(gameDust>0 ? '<div class="go-sub" style="color:#ffd98a">✦ '+gameDust+' STARDUST</div>' : '')
       +(dailyWon>0 ? '<div class="go-sub" style="color:#9fe0a6">DAILY GOAL ✦ '+dailyWon+'</div>' : '')
+      +(lastLoss ? '<div class="go-why">'+(lastLoss.why==='junk' ? PLANETS[lastLoss.b.tier].name.toUpperCase()+' WAS STUCK ON SPACE JUNK' : PLANETS[lastLoss.b.tier].name.toUpperCase()+' STAYED PAST THE DASHED LINE')+'<br><span>'+(lastLoss.why==='junk' ? 'Tip: break junk with hard hits. Saturn and bigger break it too.' : 'Tip: shrink the planets closest to the line first.')+'</span></div>' : '')
       +(popped>prevBest && popped>0 ? '<div class="go-best">NEW BEST!</div>' : '<div class="go-sub">BEST '+record+'</div>')
       +(ownedThisGame.length ? '<div class="go-sub go-own">NEW IN MY SPACE'+(ownedThisGame.length>1 ? ' ('+ownedThisGame.length+')' : '')+'<br><span>'+ownedThisGame.map(t=>PLANETS[t].name.toUpperCase()).join(', ')+'</span></div>' : '');
     overlayHint.style.display='none';
@@ -1979,17 +2007,26 @@ if('serviceWorker' in navigator){
   function drawShield(){
     if(shields<=0) return;
     ctx.save();
-    ctx.strokeStyle='rgba(122,184,255,0.55)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(4,H-3); ctx.lineTo(W-4,H-3); ctx.stroke();
+    // 방어막: 왼쪽 아래 파란 점 = 남은 개수 (점선을 넘어 끝날 때 한 번 막아 줌). 바닥 파란 줄은 없앰 (바닥으로 빠져도 이제 안 끝나서 헷갈림)
     ctx.fillStyle='rgba(122,184,255,0.8)';
     for(let i=0;i<shields;i++){ ctx.beginPath(); ctx.arc(14+i*14, H-14, 4, 0, Math.PI*2); ctx.fill(); }
+    ctx.font='11px "Special Elite", monospace'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText('SHIELD', 10+shields*14, H-13);
     ctx.restore();
   }
   // 바닥에 가까워 위험한 행성은 붉은 테두리로 알려줌
   function drawDanger(){
-    if(!running) return;
+    if(!running){
+      // 끝난 화면 뒤: 게임을 끝낸 행성에 빨간 고리
+      if(lastLoss && balls.includes(lastLoss.b)){
+        const b=lastLoss.b, a=0.5+0.4*Math.sin(animT*5);
+        ctx.save(); ctx.strokeStyle='rgba(255,90,80,'+a.toFixed(2)+')'; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(b.x,b.y,b.r+5,0,Math.PI*2); ctx.stroke(); ctx.restore();
+      }
+      return;
+    }
     const a=0.45+0.3*Math.sin(animT*5);
-    const dy=DEAD_Y(), near=balls.some(b=>b.armed && b.y+b.r>dy-40);
+    const dy=DEAD_Y(), near=balls.some(b=>b.armed && !(b.grace>0) && b.y+b.r>dy-40);
     ctx.save();
     ctx.strokeStyle=overT>0 ? 'rgba(255,90,80,'+a.toFixed(2)+')' : near ? 'rgba(255,140,120,0.35)' : 'rgba(255,255,255,0.10)';
     ctx.lineWidth=1.5; ctx.setLineDash([8,8]); ctx.beginPath(); ctx.moveTo(6,dy); ctx.lineTo(W-6,dy); ctx.stroke(); ctx.setLineDash([]);
@@ -2221,8 +2258,8 @@ if('serviceWorker' in navigator){
     'Drag to aim, then let go. Gravity pulls UP: planets float up and pile against the top.',
     'Bonk two of the same planet HARD and both shrink one size. Two Moons vanish.',
     'Size order: Moon < Mercury < Mars < Venus < Earth < Neptune < Uranus < Saturn < Jupiter < Sun.',
-    'Game over if the pile stays past the dashed line. A red ring means danger. A planet that falls out the bottom comes back in at the top.',
-    'Every shrink counts down to the next LEVEL. Bigger planets join at later levels.',
+    'Game over if the pile stays past the dashed line. A red ring means danger. Blue dots at the bottom left are shields: each one saves you once.',
+    'Every shrink counts down to the next LEVEL. Bigger planets join at later levels. Now and then a small planet appears mid-field and floats up.',
     'Bonk two of a planet to bring it to MY SPACE. Two planets with a gold ring in NEXT are visitors: bonk them together to keep them.',
     'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.',
     'Later levels bring space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.',

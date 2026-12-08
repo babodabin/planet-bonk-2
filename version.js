@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.21';
+var APP_VERSION = '1.22';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-08', '1.22', 'GAME OVER now tells you why the game ended, and the planet that ended it glows red. Planets that appear by themselves now pop up mid-field and float up with gravity; they are almost always small (big planets come from your own shots) and come a little less often. The shield bar at the bottom is now blue dots with the word SHIELD. In Korean, a worn print-style Korean font that suits the typewriter letters.', '게임 끝 화면에 끝난 까닭이 나오고, 게임을 끝낸 행성에 빨간 고리가 생겨요. 저절로 생기는 행성은 판 가운데에서 생겨나 중력으로 위로 떠올라요. 거의 작은 행성이고(큰 행성은 내가 쏘는 것으로 와요), 조금 덜 자주 생겨요. 아래 방어막 표시가 파란 점과 "방어막" 글자로 바뀌었어요. 한국어 글씨가 타자기 글씨와 어울리는 낡은 인쇄체(흑백사진)로 바뀌었어요.'],
   ['2026-12-08', '1.21', 'In Korean, titles and buttons now use a printed-style Korean font that matches the English typewriter letters.', '한국어 화면의 제목과 버튼 글씨가 영어 타자기 글씨와 어울리는 옛 인쇄체(송명)로 바뀌었어요.'],
   ['2026-12-08', '1.20', 'Korean is here: choose Language in SETTINGS to play in Korean (한국어).', '한국어가 생겼어요: 설정에서 언어(Language)를 누르면 한국어로 바뀌어요.'],
   ['2026-12-08', '1.19', 'A planet that falls out the bottom no longer ends the game: it comes back in at the top. Ship upgrades give fewer bonus points per bonk (Probe +1, Shuttle +2, Saucer +3). Messages at the top now wait their turn instead of covering each other. Trophies you win in MY SPACE pop up as soon as you are back on the menu, and finished trophies move to the bottom of the list.', '아래로 빠진 행성은 이제 게임을 끝내지 않고 위에서 다시 들어와요. 우주선 단계의 박치기 덤 점수가 줄었어요 (탐사선 +1, 우주왕복선 +2, 비행접시 +3). 위쪽 알림이 겹치지 않고 차례로 나와요. 내 우주에서 이룬 트로피는 메뉴로 돌아오면 바로 알려 주고, 받은 트로피는 목록 맨 아래로 가요.'],

@@ -44,6 +44,11 @@
     'A SOFT TOUCH DOES NOTHING':'살짝 닿으면 아무 일도 없어요', 'Aim close to the launcher = soft shot':'발사대 가까이 겨누면 = 약하게',
     'BONK HARD: BOTH SHRINK!':'세게 박치기: 둘 다 작아짐!', 'Aim far from the launcher = hard shot':'발사대에서 멀리 겨누면 = 세게',
     'TWO MOONS? THEY VANISH!':'달 두 개? 사라져요!', 'Keep the pile above the dashed line':'쌓인 행성이 점선을 넘지 않게 하세요',
+    'NEW PLANET — IT FLOATS UP':'새 행성 — 위로 떠올라요', 'SHIELD':'방어막',
+    'Tip: break junk with hard hits. Saturn and bigger break it too.':'도움말: 쓰레기는 세게 맞혀서 부수세요. 토성보다 큰 행성도 부숴요.',
+    'Tip: shrink the planets closest to the line first.':'도움말: 점선에 가까운 행성부터 작게 만드세요.',
+    'Game over if the pile stays past the dashed line. A red ring means danger. Blue dots at the bottom left are shields: each one saves you once.':'쌓인 행성이 점선을 넘은 채로 있으면 게임이 끝나요. 빨간 고리는 위험 표시예요. 왼쪽 아래 파란 점은 방어막이에요: 하나가 한 번씩 막아 줘요.',
+    'Every shrink counts down to the next LEVEL. Bigger planets join at later levels. Now and then a small planet appears mid-field and floats up.':'행성을 작게 만들 때마다 다음 레벨이 가까워져요. 레벨이 오를수록 큰 행성이 나와요. 가끔 판 가운데에서 작은 행성이 생겨나 위로 떠올라요.',
     'TAP TO SKIP':'눌러서 건너뛰기', 'NOW YOU TRY!':'이제 해 보세요!', 'More tips: SETTINGS → HOW TO PLAY':'더 알아보기: 설정 → 게임 방법',
 
     // 게임 방법
@@ -238,6 +243,8 @@
     [/^NEW: (.+?)\s+✦ (\d+)$/, m=>'새로 만남: '+word(m[1])+'  ✦ '+m[2]],
     [/^2 VISITING (.+) IN NEXT — BONK THEM!$/, m=>'손님 '+single(m[1])+' 둘 — 서로 박치기!'],
     [/^GAME #(\d+)$/, '게임 #$1'],
+    [/^(.+) WAS STUCK ON SPACE JUNK$/, m=>word(m[1])+' — 우주 쓰레기에 걸려서 끝났어요'],
+    [/^(.+) STAYED PAST THE DASHED LINE$/, m=>word(m[1])+' — 점선을 넘은 채로 있어서 끝났어요'],
     [/^LEVEL (\d+)$/, '레벨 $1'],
     [/^(.+) UNLOCKED$/, m=>word(m[1])+' 등장!'],
     [/^SCORE (\d+)\s+·\s+BEST (\d+)$/, '점수 $1  ·  최고 $2'],
@@ -338,16 +345,17 @@
   document.documentElement.lang='ko';
 
   // 한글 글씨체: 영어 타자기 글씨(Special Elite)에는 한글이 없어서 휴대폰 기본 글씨로 나왔음
-  //  → 송명(Song Myung, 옛 인쇄 느낌)의 한글 부분만 'Special Elite' 이름으로 붙여서, 영어 글씨를 쓰는 곳은 한글도 송명으로 나옴 (2026-12-08 형 선택)
+  //  → 흑백사진(Black And White Picture, 낡은 인쇄·타자기 느낌)의 한글 부분만 'Special Elite' 이름으로 붙여서, 영어 글씨를 쓰는 곳은 한글도 흑백사진으로 나옴
+  //  (2026-12-08 형 선택: 송명은 별로 → 영어와 나란히 비교해 보고 흑백사진, 영어·숫자는 그대로)
   //  영어 글자는 그대로 Special Elite가 쓰이도록 한글·한자 범위만 남김
-  fetch('https://fonts.googleapis.com/css2?family=Song+Myung&display=swap').then(r=>r.ok ? r.text() : '').then(css=>{
+  fetch('https://fonts.googleapis.com/css2?family=Black+And+White+Picture&display=swap').then(r=>r.ok ? r.text() : '').then(css=>{
     const keep=r=>{ const m=/^U\+([0-9a-f]+)/i.exec(r.trim()); if(!m) return false; const a=parseInt(m[1],16); return a>=0x1100 && !(a>=0x2000 && a<0x3000); };
     const out=[];
     for(const b of css.split('@font-face').slice(1)){
       const m=/unicode-range:([^;]+);/.exec(b);
       const rs=m ? m[1].split(',').filter(keep) : [];
       if(!rs.length) continue;
-      out.push('@font-face'+b.replace(/font-family:\s*'Song Myung'/, "font-family:'Special Elite'").replace(/unicode-range:[^;]+;/, 'unicode-range:'+rs.join(',')+';'));
+      out.push('@font-face'+b.replace(/font-family:\s*'Black And White Picture'/, "font-family:'Special Elite'").replace(/unicode-range:[^;]+;/, 'unicode-range:'+rs.join(',')+';'));
     }
     if(!out.length) return;
     const st=document.createElement('style'); st.textContent=out.join('\n'); document.head.appendChild(st);
