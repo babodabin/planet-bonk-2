@@ -56,6 +56,18 @@
   }
 
   // ───────── 위성: 행성을 키우면 하나씩 생김 (수성·금성은 실제로 위성이 없음) ─────────
+  // 키울수록 알게 되는 진짜 사실: LV 2·4·6·8·10에 하나씩 (2026-12-08)
+  const LV_FACTS = {"p0": ["The Moon is about 384,000 km away from Earth.", "The Moon has no air, so there is no wind, and footprints there can last for millions of years.", "The Moon's pull causes most of the ocean tides on Earth.", "Scientists think the Moon formed from pieces thrown out when a huge object hit the young Earth.", "From one sunrise to the next, a day on the Moon lasts about 29.5 Earth days."],
+    "p1": ["Mercury moves around the Sun faster than any other planet: about 47 km every second.", "Days on Mercury reach about 430°C, and nights fall to about −180°C.", "Mercury has almost no air to hold its heat.", "Even so close to the Sun, there may be ice in craters at its poles that are always in shadow.", "From sunrise to sunrise, one day on Mercury lasts about 176 Earth days."],
+    "p2": ["A day on Mars is a little longer than ours: about 24 hours and 40 minutes.", "Mars has the biggest canyon in the solar system, Valles Marineris.", "Mars is tilted like Earth, so it has seasons too.", "Gravity on Mars is only about 38% of Earth's.", "Robots have been driving on Mars since 1997."],
+    "p3": ["Venus is the brightest planet in our night sky.", "The air on Venus is so heavy that standing there would feel like being 900 m deep in the ocean.", "The ground on Venus is about 465°C: hot enough to melt lead.", "Venus has no moons.", "The clouds of Venus are made of sulfuric acid."],
+    "p4": ["Earth is the densest planet in the solar system.", "Earth's magnetic field protects us from harmful particles from the Sun.", "Earth is about 4.5 billion years old.", "The highest point on Earth, Mount Everest, is about 8,849 m tall.", "Earth travels around the Sun at about 30 km every second."],
+    "p5": ["Neptune was found in 1846 by using math, before anyone saw it.", "Neptune is blue because of methane gas in its air.", "Only one spacecraft has visited Neptune: Voyager 2, in 1989.", "Neptune has faint, dark rings.", "Neptune gives off more heat than it gets from the Sun."],
+    "p6": ["Because Uranus is tipped over, each pole gets about 42 years of sunlight, then 42 years of darkness.", "The air of Uranus can get as cold as about −224°C, the coldest of any planet.", "Uranus is blue-green because of methane gas.", "Only Voyager 2 has visited Uranus, in 1986.", "One trip around the Sun takes Uranus about 84 Earth years."],
+    "p7": ["Saturn's rings are very wide, but in many places only about 10 m thick.", "Winds on Saturn can blow at about 1,800 km/h.", "At Saturn's north pole there is a giant six-sided storm.", "A day on Saturn lasts only about 10.5 hours.", "The Cassini spacecraft studied Saturn for 13 years, until 2017."],
+    "p8": ["Jupiter has more than 90 known moons.", "Jupiter has faint rings that are hard to see.", "Jupiter's magnetic field is the strongest of all the planets.", "More than 1,300 Earths could fit inside Jupiter.", "Jupiter is made mostly of hydrogen and helium, like the Sun."],
+    "p9": ["The Sun is about 4.6 billion years old.", "The surface of the Sun is about 5,500°C.", "About 1.3 million Earths could fit inside the Sun.", "The Sun spins too: about once every 27 days.", "In about 5 billion years, the Sun will swell into a red giant."]};
+  const FACT_LV = [2,4,6,8,10];
   const MOONS = {
     p2:[['Phobos','#9a8678','Phobos is slowly moving closer to Mars.'],['Deimos','#b5a596','Deimos is the smaller of the two moons of Mars.']],
     p5:[['Triton','#d9c9c4','Triton orbits Neptune backwards.']],
@@ -608,6 +620,7 @@
       }
       const facts=el('div','pb-facts');
       for(const f of b.facts) facts.appendChild(el('p','',f));
+      (LV_FACTS[id]||[]).forEach((f,i)=>{ const ok=levelOf(id)>=FACT_LV[i], p=el('p','', ok ? f : '??? (LV '+FACT_LV[i]+')'); if(!ok) p.style.color='#667070'; facts.appendChild(p); });
       extra.appendChild(facts);
     }
     head.appendChild(growButton(id, renderExtra));
