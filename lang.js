@@ -337,6 +337,22 @@
   if(lang!=='ko') return;
   document.documentElement.lang='ko';
 
+  // 한글 글씨체: 영어 타자기 글씨(Special Elite)에는 한글이 없어서 휴대폰 기본 글씨로 나왔음
+  //  → 송명(Song Myung, 옛 인쇄 느낌)의 한글 부분만 'Special Elite' 이름으로 붙여서, 영어 글씨를 쓰는 곳은 한글도 송명으로 나옴 (2026-12-08 형 선택)
+  //  영어 글자는 그대로 Special Elite가 쓰이도록 한글·한자 범위만 남김
+  fetch('https://fonts.googleapis.com/css2?family=Song+Myung&display=swap').then(r=>r.ok ? r.text() : '').then(css=>{
+    const keep=r=>{ const m=/^U\+([0-9a-f]+)/i.exec(r.trim()); if(!m) return false; const a=parseInt(m[1],16); return a>=0x1100 && !(a>=0x2000 && a<0x3000); };
+    const out=[];
+    for(const b of css.split('@font-face').slice(1)){
+      const m=/unicode-range:([^;]+);/.exec(b);
+      const rs=m ? m[1].split(',').filter(keep) : [];
+      if(!rs.length) continue;
+      out.push('@font-face'+b.replace(/font-family:\s*'Song Myung'/, "font-family:'Special Elite'").replace(/unicode-range:[^;]+;/, 'unicode-range:'+rs.join(',')+';'));
+    }
+    if(!out.length) return;
+    const st=document.createElement('style'); st.textContent=out.join('\n'); document.head.appendChild(st);
+  }).catch(()=>{});
+
   // 캔버스 글자: 한국어가 길면 판 너비 안으로 줄여서 씀
   const C=CanvasRenderingContext2D.prototype;
   for(const k of ['fillText','strokeText']){
