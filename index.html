@@ -1001,10 +1001,13 @@ if('serviceWorker' in navigator){
   //  - 몇 번 쏠 때마다 하나씩 생김 (판 위에 최대 3개)
   //  - 우주 쓰레기·우주돌을 부수면 그 자리에 떨어짐
   let dusts=[], dustIn=3, pops=[];
-  const DUST_LIFE=8, DUST_R=9;
+  // 반짝이 별가루는 시간이 지나면 사라짐: 보통 8초, 무지개 반짝이 10초. 마지막 2초는 깜빡임
+  //  (전에는 쏜 횟수(8번)로만 사라져서, 쏘지 않고 기다리면 계속 남았음 — 형 2026-12-08)
+  const DUST_LIFE=8, DUST_R=9, DUST_TIME=480, SHARD_TIME=600;
+  const dustTime=d=>d.shard ? SHARD_TIME : DUST_TIME;
   function dustValue(){ return 2+Math.floor(level/3); }
   function addDust(x, y, v, vx, vy){
-    dusts.push({ x:Math.max(14,Math.min(W-14,x)), y:Math.max(14,Math.min(H*0.85,y)), vx:vx||0, vy:vy||0, v, left:DUST_LIFE, t:rand()*6 });
+    dusts.push({ x:Math.max(14,Math.min(W-14,x)), y:Math.max(14,Math.min(H*0.85,y)), vx:vx||0, vy:vy||0, v, age:0, t:rand()*6 });
   }
   function spawnDust(){
     if(dusts.length>=3) return;
@@ -1022,7 +1025,7 @@ if('serviceWorker' in navigator){
   }
   function dustStep(){
     for(const d of dusts){
-      d.t+=0.08; d.x+=d.vx; d.y+=d.vy;
+      d.t+=0.08; d.x+=d.vx; d.y+=d.vy; d.age=(d.age||0)+1;
       // 떨어진 직후 빠르게 퍼졌다가 천천히 떠다님
       const sp=Math.hypot(d.vx,d.vy); if(sp>0.25){ d.vx*=0.96; d.vy*=0.96; }
       if(d.x<12 || d.x>W-12){ d.vx=-d.vx; d.x=Math.max(12,Math.min(W-12,d.x)); }
@@ -1037,7 +1040,7 @@ if('serviceWorker' in navigator){
         if(d.shard){ const L=PBSpace.addLook && PBSpace.addLook(); if(L){ sparks(d.x, d.y, '#c9a0ff', 18, 2.4); lookToast(L); } }
       }
     }
-    if(dusts.some(d=>d.got)) dusts=dusts.filter(d=>!d.got);
+    if(dusts.some(d=>d.got || d.age>=dustTime(d))) dusts=dusts.filter(d=>!d.got && d.age<dustTime(d));
   }
   // 우주 쓰레기: 최대 3개, 3레벨마다 1개씩 (레벨 3·6·9). 예전(최대 7개, 3번 맞혀야 부서짐)은 쓰레기만 신경 쓰느라
   //  같은 행성끼리 박치기하는 재미를 못 느낀다는 형 의견으로 줄임 (2026-12-08)
@@ -1055,7 +1058,7 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left, sh:d.shard ? 1 : 0 })) }; }
+  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0 })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
@@ -1066,7 +1069,7 @@ if('serviceWorker' in navigator){
     if(Array.isArray(e.holes)) holes=e.holes.slice(0,3).filter(z=>obj(z,['x','y','t','life'])).map(z=>({x:z.x,y:z.y,t:z.t,life:Math.min(9e4,z.life),hp:typeof z.hp==='number' ? Math.max(0,Math.min(HOLE_HP,Math.round(z.hp))) : HOLE_HP}));
     if(obj(e.flare,['t'])) flare={ t:e.flare.t };
     dustIn=n(e.dustIn,dustIn,99);
-    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v','left'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), left:Math.max(1,Math.min(DUST_LIFE,Math.round(d.left))), t:0, shard:d.sh===1 }));
+    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), age:Math.max(0,Math.min(SHARD_TIME,Math.round(Number(d.age)||0))), t:0, shard:d.sh===1 }));
     if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.isShip(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
   }
@@ -1112,8 +1115,6 @@ if('serviceWorker' in navigator){
     return true;
   }
   function onShot(firedId){
-    for(const d of dusts) d.left--;
-    dusts=dusts.filter(d=>d.left>0);
     if(--dustIn<=0){ spawnDust(); dustIn=5+Math.floor(rand()*3); }
     if(--dropIn<=0) dropIn=dropOne() ? Math.max(3, 5-Math.floor((level-1)/4)) : 1;
     if(!flyer && flyersThisLevel<3 && --flyerIn<=0){ spawnFlyer(); flyerIn=6+Math.floor(rand()*5); }
@@ -2107,7 +2108,7 @@ if('serviceWorker' in navigator){
     if(!dusts.length) return;
     ctx.save();
     for(const d of dusts){
-      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=d.left<=2 ? 0.45 : 1, R=DUST_R*tw*(d.shard ? 1.35 : 1);
+      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=dustTime(d)-(d.age||0)<120 ? 0.25+0.45*Math.abs(Math.sin(animT*9)) : 1, R=DUST_R*tw*(d.shard ? 1.35 : 1);
       ctx.globalAlpha=0.25*fade; ctx.fillStyle=d.shard ? 'hsl('+Math.round((animT*160+d.t*40)%360)+',90%,65%)' : '#ffd98a';
       ctx.beginPath(); ctx.arc(d.x, d.y, R*1.6, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha=fade;
@@ -2203,7 +2204,7 @@ if('serviceWorker' in navigator){
   // 쉬기: 첫 페이지는 바뀔 게 없어서 한 번만 그림, MY SPACE가 덮고 있으면 안 그림, 카드 등으로 멈췄을 땐 1초에 10번만
   let pauseTick=0, slowT=0, slowN=0, lastT=0;
   function calm(){
-    if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0 || pops.length) return false;
+    if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0 || pops.length || dusts.length) return false;   // 반짝이는 제 시간에 사라지도록 쉬지 않음
     if(rising || overT>0) return false;
     for(const b of balls) if(b.g<1) return false;
     for(const k of junk) if(k.g<1 || k.vx) return false;

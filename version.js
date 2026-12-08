@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.28';
+var APP_VERSION = '1.29';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-08', '1.29', 'Stardust sparkles on the field now fade after about 8 seconds (rainbow sparkles after 10), blinking at the end. Before, they only faded after 8 shots, so waiting kept them there.', '판 위의 반짝이 별가루는 이제 약 8초가 지나면 깜빡이다 사라져요 (무지개 반짝이는 10초). 전에는 8번 쏴야 사라져서, 기다리면 계속 남아 있었어요.'],
   ['2026-12-08', '1.28', 'New in MY SPACE: MY SKY, the background of your games. Grow it with Stardust (LV 1-10) to open new backgrounds (Purple Nebula, Milky Way, Red Sun, Orion Nebula, Galaxy Core) and decorations you can turn on (twinkling stars, shooting stars, a faraway black hole, and the spacecraft you have met drifting by). The normal space background stays the default.', '내 우주에 새로: 내 하늘 = 게임 배경. 별가루로 LV 1~10을 올리면 새 배경(보라 성운, 은하수, 붉은 태양, 오리온 성운, 은하 중심)과 켜고 끌 수 있는 꾸미기(반짝이는 별, 별똥별, 먼 블랙홀, 만난 우주선이 멀리 지나가기)가 열려요. 기본은 지금 우주 그대로예요.'],
   ['2026-12-08', '1.27', 'New MY SPACE page: the ORION NEBULA, where new stars are born. It opens after you find all of TRAPPIST-1. Find 6 things there: Betelgeuse, Rigel, Orion’s Belt and the Horsehead Nebula with your telescope, and the Trapezium and baby solar systems by sending your ship (LV 10) on trips to ORION. The nebula glows brighter with each find. New trophy for finding them all.', '새 내 우주 페이지: 새 별이 태어나는 오리온 성운. TRAPPIST-1을 다 찾으면 열려요. 그곳에서 6가지를 찾아요: 망원경으로 베텔게우스, 리겔, 오리온 벨트, 말머리 성운을, 우주선(LV 10)을 오리온으로 탐험 보내서 트라페지움과 아기 태양계를 찾아요. 하나 찾을 때마다 성운이 더 밝아져요. 모두 찾으면 받는 트로피도 생겼어요.'],
   ['2026-12-08', '1.26', 'Growing a planet now teaches you more: each planet has 5 new real facts that open at LV 2, 4, 6, 8 and 10.', '행성을 키우면 더 알게 돼요: 행성마다 새 진짜 사실 5개가 LV 2, 4, 6, 8, 10에 하나씩 열려요.'],
