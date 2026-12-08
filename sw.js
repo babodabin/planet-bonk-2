@@ -5,6 +5,7 @@ const ASSETS = [
   './',
   './index.html',
   './version.js',
+  './lang.js',
   './settings.js',
   './leaderboard.js',
   './ship.js',

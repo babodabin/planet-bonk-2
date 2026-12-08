@@ -117,6 +117,16 @@
       if(onChange) onChange('volume', v);
     });
     vr.append(vn, vb); list.insertBefore(vr, list.children[2]||null);
+    // 언어: 영어 / 한국어. 바꾸면 화면을 다시 불러옴 (lang.js가 글자를 바꿈, 2026-12-08)
+    const lr=document.createElement('div'); lr.className='jpi-row';
+    const ln=document.createElement('span'); ln.textContent='Language';
+    const lb=document.createElement('button'); lb.className='jpi-toggle on'; lb.textContent=window.LANG==='ko' ? '한국어' : 'English';
+    lb.addEventListener('click', ()=>{
+      try{ localStorage.setItem('pb2-lang', window.LANG==='ko' ? 'en' : 'ko'); }catch(e){}
+      if(onChange) onChange('lang');
+      location.reload();
+    });
+    lr.append(ln, lb); list.insertBefore(lr, list.firstChild);
     if(help){
       const b=document.createElement('button'); b.className='jpi-extra'; b.textContent=help.title;
       b.addEventListener('click', ()=>openHelp(help.title, help.lines));

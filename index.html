@@ -405,6 +405,7 @@ if('serviceWorker' in navigator){
 }
 </script>
 <script src="version.js"></script>
+<script src="lang.js"></script>
 <script src="settings.js"></script>
 <script src="leaderboard.js"></script>
 <script src="ship.js"></script>
@@ -2763,7 +2764,7 @@ if('serviceWorker' in navigator){
   // 업데이트 기록 (SETTINGS → WHAT'S NEW)
   function openLog(){
     const box=document.createElement('div'); box.className='jpi-help';
-    for(const [d,v,t] of APP_LOG){ const p=document.createElement('p'); p.textContent='v'+v+'  ·  '+d+'\n'+t; p.style.whiteSpace='pre-line'; box.appendChild(p); }
+    for(const [d,v,en,ko] of APP_LOG){ const t=window.LANG==='ko' && ko ? ko : en; const p=document.createElement('p'); p.textContent='v'+v+'  ·  '+d+'\n'+t; p.style.whiteSpace='pre-line'; box.appendChild(p); }
     JPI.modal("WHAT'S NEW", box);
   }
   // 시작 시: 저장본 있으면 '이어하기' 메뉴 표시

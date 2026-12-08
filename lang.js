@@ -1,0 +1,378 @@
+// Planet Bonk — 한국어 화면 (SETTINGS → Language). 2026-12-08
+//  게임 코드는 영어 그대로 두고, 화면에 나오는 글자만 바꿈:
+//   1) 캔버스에 쓰는 글자(fillText)  2) 화면(DOM)에 들어오는 글자 — 둘 다 여기서 한국어로 바꿔 보여 줌
+//  새 영어 문장을 게임에 넣으면 여기(KO 또는 P)에도 한국어를 넣어야 함. 없으면 영어 그대로 보임
+(function(){
+  let lang='en';
+  try{ lang=localStorage.getItem('pb2-lang')==='ko' ? 'ko' : 'en'; }catch(e){}
+  window.LANG=lang;
+
+  // ───────── 그대로 바꾸는 글 (영어 → 한국어) ─────────
+  const KO={
+    // 행성 · 천체 이름
+    'Moon':'달', 'Mercury':'수성', 'Mars':'화성', 'Venus':'금성', 'Earth':'지구', 'Neptune':'해왕성', 'Uranus':'천왕성',
+    'Saturn':'토성', 'Jupiter':'목성', 'Sun':'태양',
+    'Sputnik 1':'스푸트니크 1호', 'Apollo 11':'아폴로 11호', 'Voyager 1':'보이저 1호', 'Hubble':'허블', 'Space Station':'우주정거장',
+    'James Webb':'제임스 웹', 'Reusable Rocket':'재사용 로켓', "Halley's Comet":'핼리 혜성', 'Mir':'미르', 'Skylab':'스카이랩', 'Oumuamua':'오무아무아',
+    'Phobos':'포보스', 'Deimos':'데이모스', 'Triton':'트리톤', 'Titania':'티타니아', 'Miranda':'미란다', 'Titan':'타이탄', 'Rhea':'레아',
+    'Enceladus':'엔셀라두스', 'Io':'이오', 'Europa':'유로파', 'Ganymede':'가니메데', 'Callisto':'칼리스토',
+    'Ceres':'세레스', 'Pluto':'명왕성', 'Haumea':'하우메아', 'Makemake':'마케마케', 'Eris':'에리스',
+    'Crab Nebula':'게 성운', 'Alpha Centauri A & B':'알파 센타우리 A·B',
+
+    // 메뉴 · 버튼
+    'START':'시작', 'CONTINUE':'계속하기', 'NEW GAME':'새 게임', 'RETRY':'다시 하기',
+    'SEE MY SPACE':'내 우주 보기', 'BACK TO MENU':'메뉴로', 'MY PLANETS':'내 우주', 'MY SPACE':'내 우주', 'MY SPACE !':'내 우주 !',
+    'DAILY':'오늘의 목표', 'TROPHIES':'트로피', 'RANKING':'순위', 'SETTINGS':'설정', 'PLANET GUIDE':'행성 도감',
+    'NEXT':'다음', 'CLOSE':'닫기', 'HOW TO PLAY':'게임 방법', "WHAT'S NEW":'새로 바뀐 것', 'BACKUP':'기록 지키기',
+    'GAME OVER':'게임 끝', 'NEW BEST!':'최고 기록!', 'LEVEL':'레벨', 'SCORE':'점수', 'UNTIL NEXT LEVEL':'다음 레벨까지',
+    'NEW DISCOVERY':'새로 발견', 'TROPHY!':'트로피!', 'DAILY GOALS':'오늘의 목표', 'DONE':'완료', 'MY PLANET':'내 행성',
+    'MY SHIP':'내 우주선', '???':'???', '◀ ALL':'◀ 전체', '◀ ALL PLANETS':'◀ 모든 행성', 'ABOUT EARTH':'지구 알아보기',
+
+    // 설정
+    'Music':'배경음악', 'Sound effects':'효과음', 'Vibration':'진동', 'Explain new planets':'새 행성 설명',
+    'Volume':'소리 크기', 'LOW':'작게', 'MID':'보통', 'HIGH':'크게', 'ON':'켜짐', 'OFF':'꺼짐', 'Not supported':'지원 안 됨',
+    'Language':'언어 (Language)',
+
+    // 게임 중 알림
+    'SHIELD!  NONE LEFT':'방어막!  이제 없음', 'INCOMING PLANET':'행성이 떨어져요', 'SOLAR FLARE!':'태양 폭풍!',
+    '+ SPACE JUNK':'+ 우주 쓰레기', '+ BLACK HOLE':'+ 블랙홀', 'BLACK HOLE MOVED':'블랙홀이 옮겨 감', '+ ASTEROIDS':'+ 우주돌',
+    'MORE ASTEROIDS':'우주돌이 더 많아짐', '+ SOLAR FLARES':'+ 태양 폭풍', 'THE SUN BURNS IT UP!':'태양이 태워 버렸어요!',
+    'THE SUN BEAT THE BLACK HOLE!':'태양이 블랙홀을 없앴어요!', 'BLACK HOLE GONE!':'블랙홀이 사라졌어요!',
+    'STUCK ON JUNK — BREAK IT!':'쓰레기에 걸림 — 부수세요!', 'FELL OUT — BACK ON TOP':'빠진 행성 — 위에서 다시 들어옴',
+    'TOO SOFT — BONK HARDER!':'너무 약해요 — 더 세게!', 'MOONS VANISH!':'달끼리 사라짐!', 'Two moons bonked hard are gone':'달 두 개를 세게 박치기하면 사라져요',
+    'BONK! SMALLER!':'박치기! 작아짐!', 'Same planets hit hard both shrink':'같은 행성을 세게 맞히면 둘 다 작아져요',
+    'A SOFT TOUCH DOES NOTHING':'살짝 닿으면 아무 일도 없어요', 'Aim close to the launcher = soft shot':'발사대 가까이 겨누면 = 약하게',
+    'BONK HARD: BOTH SHRINK!':'세게 박치기: 둘 다 작아짐!', 'Aim far from the launcher = hard shot':'발사대에서 멀리 겨누면 = 세게',
+    'TWO MOONS? THEY VANISH!':'달 두 개? 사라져요!', 'Keep the pile above the dashed line':'쌓인 행성이 점선을 넘지 않게 하세요',
+    'TAP TO SKIP':'눌러서 건너뛰기', 'NOW YOU TRY!':'이제 해 보세요!', 'More tips: SETTINGS → HOW TO PLAY':'더 알아보기: 설정 → 게임 방법',
+
+    // 게임 방법
+    'Drag to aim, then let go. Gravity pulls UP: planets float up and pile against the top.':'끌어서 겨누고 손을 떼면 쏴요. 중력이 위로 당겨서 행성이 떠올라 위에 쌓여요.',
+    'Bonk two of the same planet HARD and both shrink one size. Two Moons vanish.':'같은 행성 두 개를 세게 박치기하면 둘 다 한 단계 작아져요. 달 두 개는 사라져요.',
+    'Size order: Moon < Mercury < Mars < Venus < Earth < Neptune < Uranus < Saturn < Jupiter < Sun.':'크기 순서: 달 < 수성 < 화성 < 금성 < 지구 < 해왕성 < 천왕성 < 토성 < 목성 < 태양',
+    'Game over if the pile stays past the dashed line. A red ring means danger. A planet that falls out the bottom comes back in at the top.':'쌓인 행성이 점선을 넘은 채로 있으면 게임이 끝나요. 빨간 고리는 위험 표시예요. 아래로 빠진 행성은 위에서 다시 들어와요.',
+    'Every shrink counts down to the next LEVEL. Bigger planets join at later levels.':'행성을 작게 만들 때마다 다음 레벨이 가까워져요. 레벨이 오를수록 큰 행성이 나와요.',
+    'Bonk two of a planet to bring it to MY SPACE. Two planets with a gold ring in NEXT are visitors: bonk them together to keep them.':'같은 행성 두 개를 박치기하면 그 행성이 내 우주로 와요. 다음(NEXT)에 금색 고리가 있는 두 행성은 손님이에요. 서로 박치기하면 가질 수 있어요.',
+    'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.':'반짝이는 별가루와 지나가는 우주선을 맞혀서 모으세요. 별가루는 내 우주에서 써요.',
+    'Later levels bring space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.':'높은 레벨에는 우주 쓰레기(부수지 않으면 행성을 붙잡아요), 우주돌, 블랙홀(가운데를 3번 맞히면 사라져요), 태양 폭풍이 나와요.',
+    'The Sun burns up junk and asteroids, and beats a black hole in one go.':'태양은 쓰레기와 우주돌을 태우고, 블랙홀도 한 번에 없애요.',
+    'DAILY goals and TROPHIES give extra Stardust.':'오늘의 목표와 트로피를 이루면 별가루를 더 받아요.',
+
+    // 행성 카드 · 도감
+    "Earth's moon · not a planet":'지구의 위성 · 행성이 아님', 'About 1/4 as wide as Earth':'지구 지름의 약 1/4',
+    'About half as wide as Earth':'지구 지름의 약 절반', 'Almost as wide as Earth':'지구와 거의 같은 크기',
+    'Our home: the yardstick for this guide':'우리 집: 이 도감의 크기 기준', 'A star · not a planet':'별 · 행성이 아님',
+    'The same side of the Moon always faces Earth.':'달은 늘 같은 쪽만 지구를 향해요.',
+    'Twelve astronauts walked on the Moon between 1969 and 1972.':'1969년부터 1972년까지 우주비행사 12명이 달 위를 걸었어요.',
+    'The Moon drifts about 4 cm farther from Earth every year.':'달은 해마다 지구에서 약 4cm씩 멀어져요.',
+    'Mercury is the smallest planet and the closest to the Sun.':'수성은 가장 작은 행성이고, 태양에 가장 가까워요.',
+    'A year on Mercury lasts only 88 Earth days.':'수성의 1년은 지구 날짜로 88일밖에 안 돼요.',
+    'Mercury has no moons.':'수성에는 위성이 없어요.',
+    'Mars looks red because its dust is full of rust (iron oxide).':'화성이 붉은 것은 흙먼지에 녹(산화철)이 가득하기 때문이에요.',
+    'Mars has the tallest volcano in the solar system, Olympus Mons.':'화성에는 태양계에서 가장 높은 화산, 올림포스 산이 있어요.',
+    'Mars has two small moons, Phobos and Deimos.':'화성에는 작은 위성 두 개, 포보스와 데이모스가 있어요.',
+    'Venus is the hottest planet: its thick clouds trap heat like a blanket.':'금성은 가장 뜨거운 행성이에요. 두꺼운 구름이 이불처럼 열을 가둬요.',
+    'A day on Venus is longer than its year.':'금성은 하루가 1년보다 길어요.',
+    'Venus spins the opposite way to most planets.':'금성은 다른 행성들과 반대 방향으로 돌아요.',
+    'Earth is the only planet known to have life.':'지구는 생명이 있다고 알려진 유일한 행성이에요.',
+    'About 71% of Earth is covered by water.':'지구 표면의 약 71%는 물로 덮여 있어요.',
+    'Earth is the only planet not named after a god.':'지구는 (영어 이름이) 신의 이름을 따지 않은 유일한 행성이에요.',
+    'Neptune is the farthest planet from the Sun.':'해왕성은 태양에서 가장 먼 행성이에요.',
+    'Neptune has the fastest winds in the solar system: over 2,000 km/h.':'해왕성에는 태양계에서 가장 빠른 바람이 불어요. 시속 2,000km가 넘어요.',
+    'One trip around the Sun takes Neptune about 165 Earth years.':'해왕성이 태양을 한 바퀴 도는 데 약 165년(지구 시간)이 걸려요.',
+    'Uranus spins on its side, tipped over by about 98 degrees.':'천왕성은 약 98도 기울어져서 옆으로 누운 채 돌아요.',
+    'Uranus was the first planet found with a telescope, in 1781.':'천왕성은 1781년에 망원경으로 처음 찾은 행성이에요.',
+    'Uranus has 13 faint rings.':'천왕성에는 희미한 고리가 13개 있어요.',
+    "Saturn's rings are made mostly of chunks of ice.":'토성의 고리는 대부분 얼음 덩어리로 되어 있어요.',
+    'Saturn is so light for its size that it would float in a giant bathtub.':'토성은 크기에 비해 아주 가벼워서, 거대한 욕조에 넣으면 물에 뜰 거예요.',
+    'Saturn has more known moons than any other planet.':'토성은 알려진 위성이 가장 많은 행성이에요.',
+    'Jupiter is the biggest planet: more than twice as heavy as all the others combined.':'목성은 가장 큰 행성이에요. 다른 행성을 모두 합친 것보다 두 배 넘게 무거워요.',
+    "Jupiter's Great Red Spot is a storm wider than Earth.":'목성의 대적점은 지구보다 넓은 폭풍이에요.',
+    'A day on Jupiter lasts less than 10 hours.':'목성의 하루는 10시간도 안 돼요.',
+    'The Sun holds over 99.8% of all the mass in the solar system.':'태양계 전체 무게의 99.8% 넘게가 태양에 있어요.',
+    'Sunlight takes about 8 minutes to reach Earth.':'햇빛이 지구까지 오는 데 약 8분이 걸려요.',
+    'The Sun is made mostly of hydrogen and helium.':'태양은 대부분 수소와 헬륨으로 되어 있어요.',
+    '✓ In MY SPACE':'✓ 내 우주에 있음',
+    'Bonk two in a game to bring it to MY SPACE.':'게임에서 두 개를 박치기하면 내 우주로 와요.',
+    'Planets: smallest to biggest. Bonk two of a planet in a game to bring it to MY SPACE. Big planets sometimes visit early. Not to scale. Scroll down for spacecraft and more.':'행성은 작은 것부터 큰 것 순서예요. 게임에서 같은 행성 두 개를 박치기하면 내 우주로 와요. 큰 행성은 가끔 일찍 손님으로 와요. 크기 비율은 실제와 달라요. 아래로 내리면 우주선 등도 있어요.',
+    'Play a game to discover this one.':'게임을 하면 만날 수 있어요.',
+
+    // 우주선 · 왜소행성 · 다른 별
+    'First satellite · 1957':'최초의 인공위성 · 1957',
+    'Sputnik 1 was the first satellite people ever put into orbit.':'스푸트니크 1호는 사람이 처음으로 궤도에 올린 인공위성이에요.',
+    'Crewed Moon mission · 1969':'사람이 탄 달 탐사 · 1969',
+    'Apollo 11 carried the first people to walk on the Moon.':'아폴로 11호는 처음으로 달을 걸은 사람들을 태우고 갔어요.',
+    'Space probe · 1977':'우주 탐사선 · 1977',
+    'Voyager 1 is farther from Earth than anything else people have made.':'보이저 1호는 사람이 만든 것 중 지구에서 가장 멀리 있어요.',
+    'Space telescope · 1990':'우주 망원경 · 1990', 'Space telescope · 2021':'우주 망원경 · 2021',
+    'Hubble has photographed space from Earth orbit since 1990.':'허블은 1990년부터 지구 궤도에서 우주를 찍고 있어요.',
+    'International Space Station':'국제우주정거장',
+    'People have lived on the International Space Station without a break since 2000.':'2000년부터 국제우주정거장에는 쉬지 않고 사람이 살고 있어요.',
+    'The James Webb telescope works about 1.5 million km away from Earth.':'제임스 웹 망원경은 지구에서 약 150만 km 떨어진 곳에서 일해요.',
+    'Modern rocket':'요즘 로켓',
+    'A reusable rocket can land its booster and fly it again.':'재사용 로켓은 추진체를 다시 내려앉혀서 또 쓸 수 있어요.',
+    'Comet':'혜성',
+    "Halley's Comet comes back about every 76 years. Next time: 2061.":'핼리 혜성은 약 76년마다 돌아와요. 다음은 2061년이에요.',
+    'Old space station · 1986–2001':'옛 우주정거장 · 1986–2001', 'Old space station · 1973–1979':'옛 우주정거장 · 1973–1979',
+    'Mir circled Earth for 15 years. People lived on it, and in 2001 it came down into the Pacific Ocean.':'미르는 15년 동안 지구를 돌았어요. 사람이 살았고, 2001년에 태평양으로 떨어졌어요.',
+    'Skylab was the first American space station. It fell back to Earth in 1979.':'스카이랩은 미국의 첫 우주정거장이에요. 1979년에 지구로 떨어졌어요.',
+    'Visitor from another star · 2017':'다른 별에서 온 손님 · 2017',
+    'Oumuamua was the first object ever seen passing through our solar system from another star.':'오무아무아는 다른 별에서 와서 태양계를 지나가는 것이 처음 발견된 천체예요.',
+    'Phobos is slowly moving closer to Mars.':'포보스는 화성에 조금씩 가까워지고 있어요.',
+    'Deimos is the smaller of the two moons of Mars.':'데이모스는 화성의 두 위성 중 작은 쪽이에요.',
+    'Triton orbits Neptune backwards.':'트리톤은 해왕성을 거꾸로 돌아요.',
+    'Titania is the largest moon of Uranus.':'티타니아는 천왕성의 가장 큰 위성이에요.',
+    'Miranda has some of the tallest cliffs known.':'미란다에는 알려진 것 중 가장 높은 절벽들이 있어요.',
+    'Titan has a thick atmosphere.':'타이탄에는 두꺼운 대기가 있어요.',
+    "Rhea is Saturn's second-largest moon.":'레아는 토성에서 두 번째로 큰 위성이에요.',
+    'Enceladus sprays water ice into space.':'엔셀라두스는 얼음물을 우주로 뿜어내요.',
+    'Io is the most volcanic world we know.':'이오는 우리가 아는 곳 중 화산이 가장 많은 곳이에요.',
+    'Europa probably hides an ocean under its ice.':'유로파의 얼음 아래에는 바다가 숨어 있을 거예요.',
+    'Ganymede is the largest moon in the solar system.':'가니메데는 태양계에서 가장 큰 위성이에요.',
+    'Callisto is covered in craters.':'칼리스토는 크레이터로 뒤덮여 있어요.',
+    'Dwarf planet':'왜소행성',
+    'Ceres is the biggest object in the asteroid belt between Mars and Jupiter.':'세레스는 화성과 목성 사이 소행성대에서 가장 큰 천체예요.',
+    'It was the first one found, in 1801.':'1801년에 그곳에서 처음 발견됐어요.',
+    'Pluto has a heart-shaped plain of ice.':'명왕성에는 하트 모양의 얼음 평원이 있어요.',
+    'One trip around the Sun takes Pluto about 248 Earth years.':'명왕성이 태양을 한 바퀴 도는 데 약 248년(지구 시간)이 걸려요.',
+    'Haumea spins so fast that it is shaped like an egg.':'하우메아는 너무 빨리 돌아서 달걀 모양이 됐어요.',
+    'Makemake is one of the brightest objects beyond Neptune.':'마케마케는 해왕성 너머에서 가장 밝은 천체 중 하나예요.',
+    'Finding Eris in 2005 led to the new group called dwarf planets.':'2005년에 에리스를 찾으면서 왜소행성이라는 새 무리가 생겼어요.',
+    'Its real colors are unknown. This look is imaginary.':'진짜 색은 아무도 몰라요. 이 모습은 상상한 거예요.',
+    'What is left of an exploded star':'폭발한 별이 남긴 것',
+    'People saw this star explode in the year 1054. For weeks it was bright enough to see in the daytime.':'사람들은 1054년에 이 별이 폭발하는 것을 봤어요. 몇 주 동안 낮에도 보일 만큼 밝았어요.',
+    'In its middle, a tiny dead star spins about 30 times every second.':'가운데에서는 아주 작은 죽은 별이 1초에 약 30번 돌아요.',
+    'Twin stars · about 4.4 light-years away':'쌍둥이 별 · 약 4.4광년 거리',
+    'Two suns that circle each other once every 80 years.':'두 태양이 80년에 한 번씩 서로를 돌아요.',
+    'They are the closest stars to our Sun that you can see without a telescope.':'망원경 없이 볼 수 있는 별 중 태양에서 가장 가까워요.',
+    'VERY RARE! Found on a ship trip.':'아주 희귀해요! 우주선 탐험에서 찾았어요.',
+    'SOLAR SYSTEM':'태양계', 'HANGAR':'격납고', 'OTHER STARS':'다른 별',
+    'Your ship and the spacecraft you have met. Tap your ship to upgrade it or send it on a trip.':'내 우주선과 만난 우주선들이에요. 내 우주선을 누르면 업그레이드하거나 탐험을 보낼 수 있어요.',
+    'TRAPPIST-1: a real star with seven planets, about 40 light-years away. Send your ship there to find them.':'TRAPPIST-1: 행성 일곱 개를 가진 진짜 별이에요. 약 40광년 떨어져 있어요. 우주선을 보내 행성을 찾아요.',
+    'All planets are here. Tap them to grow them.':'행성이 모두 모였어요. 눌러서 키워 보세요.',
+    'NATURAL':'기본', 'DUSK':'노을', 'RARE':'희귀', 'MOONS':'위성', 'FULLY GROWN':'다 키웠어요', 'VERY RARE':'아주 희귀', 'Very rare':'아주 희귀',
+    'You meet it from the first level.':'첫 레벨부터 만날 수 있어요.',
+    'A planet of TRAPPIST-1. Send your ship on a trip to TRAPPIST-1 to find it (ship LV 9). Each trip finds one planet.':'TRAPPIST-1의 행성이에요. 우주선을 TRAPPIST-1로 탐험 보내면 찾을 수 있어요 (우주선 LV 9). 한 번 다녀올 때마다 하나씩 찾아요.',
+    'Something is out there, far away. Upgrade your telescope to find it.':'저 멀리 무언가 있어요. 망원경을 업그레이드하면 찾을 수 있어요.',
+    'SPACECRAFT':'우주선', 'DWARF PLANETS':'왜소행성', 'VERY RARE STARS':'아주 희귀한 별',
+    'Almost never passes by in a game. Hit it if you see a gold glow!':'게임에서 거의 지나가지 않아요. 금색으로 빛나는 게 보이면 맞히세요!',
+    'Passes by now and then in a game. Hit it to meet it.':'게임에서 가끔 지나가요. 맞히면 만날 수 있어요.',
+    'Flies by in a game. Hit it with a planet to meet it.':'게임에서 날아가요. 행성으로 맞히면 만날 수 있어요.',
+    'Upgrade your telescope in MY SPACE (tap a ? at the edge of the solar system). Each level finds the next one.':'내 우주에서 망원경을 업그레이드하세요 (태양계 가장자리의 ?를 누르기). LV이 오를 때마다 하나씩 찾아요.',
+    'Collect all 10 planets to open OTHER STARS. Then send your ship (LV 9) on trips to TRAPPIST-1.':'행성 10개를 다 모으면 다른 별 페이지가 열려요. 그다음 우주선(LV 9)을 TRAPPIST-1로 탐험 보내세요.',
+    'Any ship trip might find one. Long trips find them more often.':'어느 탐험에서나 찾을 수 있어요. 먼 탐험일수록 더 잘 찾아요.',
+    'VERY RARE! Only a few people ever meet one.':'아주 희귀해요! 만나는 사람이 아주 적어요.',
+    'New in MY SPACE: the HANGAR page. Swipe to see your spacecraft.':'내 우주에 격납고 페이지가 생겼어요. 옆으로 넘겨서 우주선을 보세요.',
+    'Player':'플레이어', 'Current game':'하던 게임', 'Last game':'지난 게임', 'None yet':'아직 없음', 'My best':'내 최고 기록',
+    'World rank, this week':'세계 순위 (이번 주)', 'World rank, all time':'세계 순위 (전체)', 'Coming soon':'준비 중',
+    'Not ranked yet':'아직 순위 없음', 'Offline':'인터넷 없음',
+    'Something very rare. It almost never passes by. Keep your eyes open in your games!':'아주 희귀한 것이에요. 거의 지나가지 않아요. 게임할 때 잘 살펴보세요!',
+    'Something rare passes by now and then. Hit it in a game to meet it.':'희귀한 것이 가끔 지나가요. 게임에서 맞히면 만날 수 있어요.',
+    'A spacecraft you have not met yet. Hit one when it flies by in a game.':'아직 못 만난 우주선이에요. 게임에서 날아갈 때 맞히세요.',
+    'Something very rare, far away. Any ship trip might find it, and long trips find it more often.':'아주 희귀한 것이 저 멀리 있어요. 어느 탐험에서나 찾을 수 있고, 먼 탐험일수록 더 잘 찾아요.',
+
+    // 내 우주선
+    'SATELLITE':'인공위성', 'ROCKET':'로켓', 'PROBE':'탐사선', 'SHUTTLE':'우주왕복선', 'SAUCER':'비행접시',
+    'Starter ship':'처음 우주선', 'POWER SHOT: shoots 25% harder':'파워 샷: 25% 더 세게 쏘기',
+    'MAGNET: hits spacecraft from farther away, +5 points each':'자석: 더 멀리서도 우주선을 맞힘, 맞힐 때마다 +5점',
+    'RESCUE: one extra shield every game':'구조: 판마다 방어막 +1', 'SWAP: tap the launcher to swap with NEXT':'바꾸기: 발사대를 누르면 다음 행성과 바꿈',
+    'Landing lights':'착륙등', 'Side boosters':'옆 부스터', 'Brighter engine':'더 밝은 엔진', 'Antenna':'안테나', 'Wing lights':'날개 불빛',
+    'Twin engine flame':'쌍둥이 엔진 불꽃', 'Shield glow':'방어막 빛', 'Long antenna':'긴 안테나', 'Golden trim':'금색 테두리',
+    'Ready for a trip':'탐험 준비 완료', 'FULLY UPGRADED':'업그레이드 끝', 'TRIPS':'탐험',
+    'Farther places need a higher ship LV. Upgrading makes every trip faster.':'먼 곳일수록 우주선 LV이 높아야 해요. 업그레이드하면 모든 탐험이 빨라져요.',
+    '???  (another star)':'???  (다른 별)', '???  (not found yet)':'???  (아직 못 찾음)', 'TRAPPIST-1':'TRAPPIST-1',
+
+    // 오늘의 목표 · 트로피
+    'All done! New goals tomorrow.':'다 했어요! 내일 새 목표가 나와요.',
+    'Reach LEVEL 13, where the Sun joins':'태양이 나오는 레벨 13까지 가기',
+    'Bonk 100 planets':'행성 100번 박치기', 'Bonk 1000 planets':'행성 1000번 박치기',
+    'Pick up 100 Stardust sparkles':'반짝이는 별가루 100개 줍기', 'Break 20 pieces of space junk':'우주 쓰레기 20개 부수기',
+    'Beat 5 black holes':'블랙홀 5개 없애기', 'Meet all 8 spacecraft':'우주선 8대 모두 만나기',
+    'Meet a very rare spacecraft':'아주 희귀한 우주선 만나기', 'Upgrade your ship to LV 10':'내 우주선 LV 10 만들기',
+    'Bring all 10 planets to MY SPACE':'내 우주에 행성 10개 모두 모으기',
+
+    // 기록 지키기
+    'COPY CODE':'코드 복사', 'SEND':'보내기', 'RESTORE':'되살리기', 'YES, REPLACE':'네, 바꿀게요', 'BRING BACK':'되살리기',
+    'Paste a backup code here':'여기에 기록 코드를 붙여 넣으세요',
+    'Copied. Paste it somewhere safe, like your notes.':'복사했어요. 메모장처럼 안전한 곳에 붙여 넣어 두세요.',
+    'Press and hold the code to copy it.':'코드를 꾹 눌러서 복사하세요.',
+    'This code is not right. Copy the whole code and try again.':'코드가 맞지 않아요. 코드 전체를 복사해서 다시 해 보세요.',
+    'Your progress lives only on this phone. If you delete the app icon, it can be lost. Keep this code to bring it back.':'기록은 이 휴대전화에만 있어요. 앱 아이콘을 지우면 사라질 수 있어요. 이 코드를 보관하면 되살릴 수 있어요.',
+
+    // 순위
+    'YOUR NAME':'내 이름', 'CHANGE NAME':'이름 바꾸기', 'SET NAME':'이름 정하기', 'SAVE':'저장', 'CANCEL':'취소', 'LATER':'나중에',
+    'Pick a new name for the world ranking.':'세계 순위에 쓸 새 이름을 정하세요.',
+    'Enter a name to put your score on the world ranking.':'이름을 넣으면 내 점수가 세계 순위에 올라가요.',
+    '3–12 letters, numbers or _':'영어 글자·숫자·_ 로 3~12자',
+    'THIS WEEK':'이번 주', 'ALL TIME':'전체', 'MY BEST':'내 기록', 'Your top 5 games on this device.':'이 기기에서 가장 잘한 5판이에요.',
+    'No games yet. Press START to play!':'아직 게임 기록이 없어요. 시작을 눌러 보세요!',
+    'Set a name to join the ranking.':'이름을 정하면 순위에 참여해요.',
+    'The world ranking is coming soon.':'세계 순위는 곧 열려요.', 'Your own records are in MY BEST.':'내 기록은 "내 기록"에 있어요.',
+    'Loading…':'불러오는 중…', 'TRY AGAIN':'다시 해 보기',
+    "Can't reach the world ranking right now. Check your internet connection.":'지금은 세계 순위에 연결할 수 없어요. 인터넷 연결을 확인하세요.',
+    'JOIN THE WORLD RANKING':'세계 순위에 참여하기', 'Checking world rank…':'세계 순위 확인 중…',
+    'Offline: your score will be sent next time.':'인터넷 없음: 점수는 다음에 보낼게요.',
+    'New weekly best!':'이번 주 최고 기록!', 'No. 1 in the world!':'세계 1등!',
+    "Couldn't load the world rank right now.":'지금은 세계 순위를 불러올 수 없어요.',
+    'Enter a name.':'이름을 넣으세요.', 'Use at least 3 characters.':'3자 이상으로 해 주세요.', 'Use 12 characters or fewer.':'12자 이하로 해 주세요.',
+    'Use only English letters, numbers and _':'영어 글자, 숫자, _ 만 쓸 수 있어요', 'Add at least one letter.':'글자를 하나 이상 넣으세요.',
+    'Please choose a different name.':'다른 이름을 골라 주세요.',
+    'Planet Bonk backup':'Planet Bonk 기록 코드'
+  };
+  const UP={}; for(const k in KO) UP[k.toUpperCase()]=KO[k];
+  const word=s=>KO[s]!==undefined ? KO[s] : UP[s]!==undefined ? UP[s] : UP[s.toUpperCase()]!==undefined ? UP[s.toUpperCase()] : s;
+  // 영어 복수형(MARSES, MOONS)에서 이름만 꺼냄
+  const single=s=>{ for(const c of [s, s.replace(/ES$/i,''), s.replace(/S$/i,'')]) if(word(c)!==c) return word(c); return s; };
+  const clock=s=>s.replace(/(\d+)h/g,'$1시간').replace(/(\d+)m\b/g,'$1분');
+  const ord=n=>n+'번째';
+
+  // ───────── 숫자·이름이 섞인 글 (정규식 → 한국어) ─────────
+  const P=[
+    [/^DAILY GOAL\s+✦ (\d+)$/, '오늘의 목표  ✦ $1'],
+    [/^🏆 TROPHY!\s+✦ (\d+)$/, '🏆 트로피!  ✦ $1'],
+    [/^🏆 (.+)$/, m=>'🏆 '+tr(m[1])],
+    [/^SHIELD!\s+(\d+) LEFT$/, '방어막!  $1개 남음'],
+    [/^\+(\d+) SPACE JUNK$/, '+ 우주 쓰레기 $1개'],
+    [/^(\d+) BLACK HOLES$/, '블랙홀 $1개'],
+    [/^BLACK HOLE HIT!\s+(\d+) MORE$/, '블랙홀 명중!  $1번 더'],
+    [/^NEW: (.+?)\s+✦ (\d+)$/, m=>'새로 만남: '+word(m[1])+'  ✦ '+m[2]],
+    [/^2 VISITING (.+) IN NEXT — BONK THEM!$/, m=>'손님 '+single(m[1])+' 둘 — 서로 박치기!'],
+    [/^GAME #(\d+)$/, '게임 #$1'],
+    [/^LEVEL (\d+)$/, '레벨 $1'],
+    [/^(.+) UNLOCKED$/, m=>word(m[1])+' 등장!'],
+    [/^SCORE (\d+)\s+·\s+BEST (\d+)$/, '점수 $1  ·  최고 $2'],
+    [/^SCORE · LEVEL (\d+)$/, '점수 · 레벨 $1'],
+    [/^NEW IN MY SPACE: (.+)$/, m=>'내 우주에 새로: '+word(m[1])],
+    [/^NEW IN MY SPACE(?: \((\d+)\))?$/, m=>'내 우주에 새로 들어옴'+(m[1] ? ' ('+m[1]+')' : '')],
+    [/^✦ (\d+) STARDUST$/, '✦ 별가루 $1'],
+    [/^BEST (\d+)$/, '최고 $1'],
+    [/^RECORD\s+(\d+)$/, '최고 기록  $1'],
+    [/^DAILY\s+(\d+) \/ 3$/, '오늘의 목표  $1 / 3'],
+    [/^TROPHIES (\d+)\/(\d+)$/, '트로피 $1/$2'],
+    [/^(\d+) \/ (\d+) TROPHIES$/, '트로피 $1 / $2'],
+    [/^(\d+) \/ (\d+) IN MY SPACE$/, '내 우주에 $1 / $2'],
+    [/^(\d+) \/ (\d+) SPACECRAFT MET$/, '만난 우주선 $1 / $2'],
+    [/^No\. (\d+) of (\d+), smallest to biggest(?:\nNext: (.+) at LEVEL (\d+))?$/, m=>'작은 것부터 '+m[2]+'개 중 '+m[1]+'번째'+(m[3] ? '\n다음: '+word(m[3])+' (레벨 '+m[4]+')' : '')],
+    [/^Joins the game at LEVEL (\d+)\. Bonk two to bring it to MY SPACE\. It may also visit earlier\.$/, '레벨 $1부터 게임에 나와요. 두 개를 박치기하면 내 우주로 와요. 더 일찍 손님으로 올 수도 있어요.'],
+    [/^Reach LEVEL (\d+) to discover this one\.$/, '레벨 $1까지 가면 만날 수 있어요.'],
+    [/^Reach LEVEL (\d+)$/, '레벨 $1까지 가기'],
+    [/^Planet · (\d)(?:st|nd|rd|th) from the Sun$/, m=>'행성 · 태양에서 '+ord(m[1])],
+    [/^Exoplanet · (\d)(?:st|nd|rd|th) from its star$/, m=>'외계 행성 · 별에서 '+ord(m[1])],
+    [/^About ([\d.]+)× as wide as Earth$/, '지구 지름의 약 $1배'],
+    [/^A year here lasts about ([\d.]+) Earth days\.$/, '이곳의 1년은 지구 날짜로 약 $1일이에요.'],
+    [/^Bonus: \+(\d+) ✦ each time you hit it(?:\. Next: \+(\d+))?$/, m=>'덤: 맞힐 때마다 ✦ +'+m[1]+(m[2] ? '. 다음 LV: +'+m[2] : '')],
+    [/^Bonus: \+(\d+) ✦ each (.+) bonk(?:\. Next at LV (\d+))?$/, m=>'덤: '+word(m[2])+' 박치기마다 ✦ +'+m[1]+(m[3] ? '. 다음은 LV '+m[3] : '')],
+    [/^Shields each game: (\d+)(?:\. Next at LV (\d+))?$/, m=>'판마다 방어막: '+m[1]+'개'+(m[2] ? '. 다음은 LV '+m[2] : '')],
+    [/^Bonk planets in the game to bring them here\. (\d+) \/ (\d+)$/, '게임에서 행성을 박치기하면 여기로 와요. $1 / $2'],
+    [/^GROW\s+✦ (\d+)$/, '키우기  ✦ $1'],
+    [/^You have ✦ (\d+)\. Play to collect (\d+) more\.$/, '가진 별가루 ✦ $1. $2개 더 모아야 해요.'],
+    [/^You have ✦ (\d+)$/, '가진 별가루 ✦ $1'],
+    [/^Bonk two (.+) together in a game to bring (.+) here\.$/, m=>'게임에서 '+word(m[2])+' 두 개를 박치기하면 내 우주로 와요.'],
+    [/^It joins the game at LEVEL (\d+)\. Big planets sometimes visit earlier, two at a time\.$/, '레벨 $1부터 게임에 나와요. 큰 행성은 가끔 더 일찍 두 개씩 손님으로 와요.'],
+    [/^TELESCOPE LV (\d+)\s+✦ (\d+)$/, '망원경 LV $1  ✦ $2'],
+    [/^Telescope LV (\d+)\. Next find: (.+)$/, m=>'망원경 LV '+m[1]+'. 다음에 찾을 것: '+word(m[2])],
+    [/^Caught (\d+) times?$/, '$1번 잡음'],
+    [/^(\d+) · LEVEL (\d+)$/, '$1점 · 레벨 $2'],
+    [/^Back from (.+)! Tap to collect$/, m=>word(m[1])+'에서 돌아왔어요! 눌러서 받기'],
+    [/^Back from (.+)!$/, m=>word(m[1])+'에서 돌아왔어요!'],
+    [/^On a trip to (.+?)\s+·\s+(.+) left$/, m=>word(m[1])+' 탐험 중  ·  '+clock(m[2])+' 남음'],
+    [/^On the way: (.+?)\s+·\s+(.+) left$/, m=>word(m[1])+' 가는 중  ·  '+clock(m[2])+' 남음'],
+    [/^(?:\+(\d+) points? every bonk\s+·\s+)?Trips \+(\d+)% Stardust(?:, (\d+)% faster)?$/, m=>(m[1] ? '박치기마다 +'+m[1]+'점  ·  ' : '')+'탐험 별가루 +'+m[2]+'%'+(m[3] ? ', '+m[3]+'% 빠름' : '')],
+    [/^\+(\d+) points? every bonk\. (.+)$/, m=>'박치기마다 +'+m[1]+'점. '+tr(m[2])],
+    [/^UPGRADE\s+✦ (\d+)$/, '업그레이드  ✦ $1'],
+    [/^LV (\d+): becomes (.+?)\s+·\s+You have ✦ (\d+)$/, m=>'LV '+m[1]+': 새 모양 '+word(m[2])+'  ·  가진 별가루 ✦ '+m[3]],
+    [/^LV (\d+): (.+?)\s+·\s+You have ✦ (\d+)$/, m=>'LV '+m[1]+': '+word(m[2])+'  ·  가진 별가루 ✦ '+m[3]],
+    [/^Found (.+)! See it on the OTHER STARS page\.$/, m=>m[1].split(' and ').map(word).join(', ')+' 발견! 다른 별 페이지에서 보세요.'],
+    [/^COLLECT\s+✦ (\d+)$/, '받기  ✦ $1'],
+    [/^(.+?)\s+·\s+ship LV (\d+)$/, m=>word(m[1])+'  ·  우주선 LV '+m[2]],
+    [/^(\d+h ?(?:\d+m)?|\d+m)\s+✦ (\d+)$/, m=>clock(m[1])+'  ✦ '+m[2]],
+    [/^(.+?)(\s+·\s+)LV (\d+)$/, m=>word(m[1])+m[2]+'LV '+m[3]],
+    [/^Bonk (.+) (\d+) times$/, m=>word(m[1])+' '+m[2]+'번 박치기'],
+    [/^Finish (\d+) games$/, '게임 $1판 끝내기'],
+    [/^Collect (\d+) Stardust in games$/, '게임에서 별가루 $1개 모으기'],
+    [/^Hit (\d+) spacecraft in one game$/, '한 판에 우주선 $1대 맞히기'],
+    [/^Hit (\d+) spacecraft$/, '우주선 $1대 맞히기'],
+    [/^Score (\d+) in one game$/, '한 판에 $1점 내기'],
+    [/^Finish all 3 for a bonus of ✦ (\d+)\.$/, '3개를 다 하면 보너스 ✦ $1'],
+    [/^(\d+) DAYS? IN A ROW$|^(\d+) DAY$/, m=>(m[1]||m[2])+'일 연속'],
+    [/^Best (\d+) · ✦ (\d+) · (\d+) \/ 10 planets · (\d+) grown levels\. This replaces everything on this phone\.$/, '최고 $1 · ✦ $2 · 행성 $3 / 10 · 키운 LV $4. 이 휴대전화의 기록이 모두 이것으로 바뀌어요.'],
+    [/^LEVEL (\d+)\s+·\s+(\d{4}-\d\d-\d\d)$/, '레벨 $1  ·  $2'],
+    [/^YOUR RANK$/, '내 순위'],
+    [/^· (\d+) pts$/, '· $1점'],
+    [/^Not ranked (this week|yet)\. Play a game to get on the board!$/, m=>(m[1]==='yet' ? '아직' : '이번 주는 아직')+' 순위가 없어요. 게임을 하면 올라가요!'],
+    [/^No scores yet( this week)?\. Be the first!$/, m=>(m[1] ? '이번 주는 ' : '')+'아직 점수가 없어요. 첫 번째가 되어 보세요!'],
+    [/^Resets every Monday \(UTC\)\. Top (\d+) shown\.$/, '매주 월요일에 새로 시작해요. 상위 $1명을 보여 줘요.'],
+    [/^Best scores of all time\. Top (\d+) shown\.$/, '지금까지의 최고 점수예요. 상위 $1명을 보여 줘요.'],
+    [/^WORLD RANK THIS WEEK$/, '이번 주 세계 순위'],
+    [/^(.+) more to move up$/, '$1점 더 내면 한 칸 올라가요'],
+    [/^Your best this week: (\d+)$/, '이번 주 내 최고: $1'],
+    [/^You:$/, '나:'],
+    [/^(.+)\s+\(YOU\)$/, '$1  (나)'],
+    [/^(\d+)\. (.+?)( ✓)?$/, m=>m[1]+'. '+word(m[2])+(m[3]||'')],
+    [/^(.+) ✓$/, m=>word(m[1])+' ✓'],
+    [/^([A-Z][A-Z' ]+)  (\d+) \/ (\d+)$/, m=>word(m[1])+'  '+m[2]+' / '+m[3]],
+    [/^([A-Z][A-Z' ]+(?:, [A-Z][A-Z' ]+)+)$/, m=>m[1].split(', ').map(word).join(', ')]
+  ];
+
+  const cache=new Map();
+  function tr(s){
+    if(KO[s]!==undefined) return KO[s];
+    if(UP[s]!==undefined && s===s.toUpperCase()) return UP[s];
+    const t=s.trim();
+    if(t && t!==s){ const x=tr(t); return x===t ? s : s.replace(t, x); }
+    for(const [re,f] of P){
+      const m=re.exec(s);
+      if(m) return typeof f==='string' ? s.replace(re, f) : f(m);
+    }
+    if(s.includes('\n')) return s.split('\n').map(tr).join('\n');
+    return s;
+  }
+  function T(s){
+    if(lang!=='ko' || typeof s!=='string' || !/[A-Za-z]/.test(s)) return s;
+    let r=cache.get(s);
+    if(r===undefined){ r=tr(s); if(cache.size>3000) cache.clear(); cache.set(s, r); }
+    return r;
+  }
+  window.T=T;
+  if(lang!=='ko') return;
+  document.documentElement.lang='ko';
+
+  // 캔버스 글자: 한국어가 길면 판 너비 안으로 줄여서 씀
+  const C=CanvasRenderingContext2D.prototype;
+  for(const k of ['fillText','strokeText']){
+    const o=C[k];
+    C[k]=function(t, x, y, w){
+      const s=String(t), r=T(s);
+      if(w!==undefined) return o.call(this, r, x, y, w);
+      if(r!==s){ const a=this.getTransform().a||1; return o.call(this, r, x, y, this.canvas.width/a*0.94); }
+      return o.call(this, r, x, y);
+    };
+  }
+  const mt=C.measureText; C.measureText=function(t){ return mt.call(this, T(String(t))); };
+
+  // 화면(DOM) 글자: 새로 들어오거나 바뀌는 글자를 바로 바꿈 (입력칸·이름은 그대로)
+  const SKIP={ SCRIPT:1, STYLE:1, TEXTAREA:1, INPUT:1 };
+  function fix(n){
+    const p=n.parentNode;
+    if(!p || SKIP[p.nodeName] || (p.classList && p.classList.contains('nm'))) return;
+    const v=n.nodeValue, t=T(v);
+    if(t!==v) n.nodeValue=t;
+  }
+  function walk(root){
+    if(root.nodeType===3){ fix(root); return; }
+    if(root.nodeType!==1 || SKIP[root.nodeName] && !root.placeholder) return;
+    if(root.placeholder) root.placeholder=T(root.placeholder);
+    if(SKIP[root.nodeName]) return;
+    for(const e of root.querySelectorAll('[placeholder]')) e.placeholder=T(e.placeholder);
+    const w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while((n=w.nextNode())) fix(n);
+  }
+  new MutationObserver(list=>{
+    for(const m of list){
+      if(m.type==='characterData') fix(m.target);
+      else for(const n of m.addedNodes) walk(n);
+    }
+  }).observe(document.documentElement, { childList:true, subtree:true, characterData:true });
+  if(document.body) walk(document.body);
+  else document.addEventListener('DOMContentLoaded', ()=>walk(document.body));
+})();
