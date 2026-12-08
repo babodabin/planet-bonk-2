@@ -179,6 +179,71 @@
     JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
   }
 
+  // ───────── 내 하늘 (MY SKY, 2026-12-08): 별가루로 LV을 올리면 게임 배경과 꾸미기가 하나씩 열림. 기본은 지금 우주 그대로 ─────────
+  const SKY_KEY='pb2-sky';
+  const SKY_BG=[['DEEP SPACE',1],['PURPLE NEBULA',2],['MILKY WAY',4],['RED SUN',6],['ORION NEBULA',8],['GALAXY CORE',10]];
+  const SKY_DECO=[['twinkle','TWINKLING STARS',3],['shoot','SHOOTING STARS',5],['hole','BLACK HOLE',7],['ships','SPACECRAFT',9]];
+  const SKY_COST=[300,500,800,1200,1600,2000,2500,3000,4000];
+  let sky=(()=>{ const v=asObj(load(SKY_KEY,{})); return { lv:Math.max(1,Math.min(10,v.lv|0||1)), bg:Math.max(0,Math.min(SKY_BG.length-1,v.bg|0)), deco:Array.isArray(v.deco) ? v.deco.filter(x=>SKY_DECO.some(d=>d[0]===x)) : [] }; })();
+  const skyNow=()=>({ bg: sky.lv>=SKY_BG[sky.bg][1] ? sky.bg : 0, deco: new Set(sky.deco.filter(id=>sky.lv>=SKY_DECO.find(d=>d[0]===id)[2])) });
+  // 배경 그림 (게임 배경 캐시와 내 하늘 미리보기가 같이 씀). 어두운 바탕·별은 게임 쪽에서 먼저 그림
+  function paintSky(c, W, H, seeded){
+    const now=skyNow(), rnd=seeded(31);
+    const glow=(x,y,r,col)=>{ const g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,col); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(0,0,W,H); };
+    if(now.bg===1){ glow(W*0.3,H*0.3,W*0.9,'rgba(150,60,170,0.16)'); glow(W*0.85,H*0.75,W*0.8,'rgba(220,80,150,0.10)'); }
+    else if(now.bg===2){
+      c.save(); c.translate(W/2,H/2); c.rotate(-1.0);
+      const g=c.createLinearGradient(0,-W*0.35,0,W*0.35); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(0.5,'rgba(190,180,255,0.13)'); g.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=g; c.fillRect(-H,-W*0.35,H*2,W*0.7);
+      for(let i=0;i<420;i++){ const x=(rnd()-0.5)*H*1.6, y=(rnd()+rnd()+rnd()-1.5)*W*0.16; c.fillStyle='rgba(235,230,255,'+(0.15+rnd()*0.5).toFixed(2)+')'; c.fillRect(x,y,0.9,0.9); }
+      c.restore();
+    }
+    else if(now.bg===3){ glow(W*0.92,H*0.07,W*0.8,'rgba(255,90,60,0.2)'); c.fillStyle='rgba(224,96,60,0.32)'; c.beginPath(); c.arc(W*0.92,H*0.07,W*0.11,0,Math.PI*2); c.fill(); }
+    else if(now.bg===4){ for(let i=0;i<14;i++){ const x=W*(0.1+rnd()*0.8), y=H*(0.15+rnd()*0.7), r=(60+rnd()*110); const col=['190,70,140','90,80,190','60,130,170','200,110,80'][i%4]; glow(x,y,r,'rgba('+col+',0.09)'); } }
+    else if(now.bg===5){
+      c.save(); c.translate(W*0.5,H*0.26); c.rotate(-0.3); c.scale(1,0.33);
+      for(let i=0;i<6;i++){ const g=c.createRadialGradient(0,0,0,0,0,W*(0.15+i*0.09)); g.addColorStop(0,'rgba(255,215,150,'+(0.22-i*0.03).toFixed(2)+')'); g.addColorStop(1,'rgba(255,170,90,0)'); c.fillStyle=g; c.beginPath(); c.arc(0,0,W*(0.15+i*0.09),0,Math.PI*2); c.fill(); }
+      c.fillStyle='rgba(10,6,4,0.5)'; c.fillRect(-W*0.6,-W*0.012,W*1.2,W*0.024);
+      c.restore();
+    }
+    if(now.deco.has('hole')){
+      // 멀리 있는 블랙홀: 게임 속 진짜 블랙홀(보라색)과 헷갈리지 않게 작고 흐리게
+      const x=W*0.12, y=H*0.12, r=W*0.026;
+      c.save(); c.translate(x,y); c.scale(1,0.45); c.strokeStyle='rgba(255,170,90,0.22)'; c.lineWidth=r*0.45; c.beginPath(); c.arc(0,0,r*1.9,0,Math.PI*2); c.stroke(); c.restore();
+      glow(x,y,r*2.4,'rgba(255,190,120,0.09)'); c.fillStyle='rgba(0,0,0,0.85)'; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+    }
+  }
+  function openSky(){
+    const wrap=el('div','pb-card'), cv=document.createElement('canvas'), body=el('div','sp-fill'), d=Math.min(window.devicePixelRatio||1,2);
+    cv.style.width='120px'; cv.style.height='213px'; cv.style.borderRadius='6px'; cv.style.border='1px solid #2a2f2f'; cv.width=120*d; cv.height=213*d;
+    const preview=()=>{ const c=cv.getContext('2d'); c.setTransform(d*120/360,0,0,d*213/640,0,0); c.fillStyle='#04060c'; c.fillRect(0,0,360,640);
+      const r=api.seeded(7); for(let i=0;i<120;i++){ c.fillStyle='rgba(255,255,255,'+(0.25+r()*0.6).toFixed(2)+')'; c.fillRect(r()*360,r()*640,1.4,1.4); } paintSky(c,360,640,api.seeded); };
+    function render(){
+      body.innerHTML='';
+      const g=el('div','sp-grow'), c=sky.lv<10 ? SKY_COST[sky.lv-1] : 0;
+      g.appendChild(el('div','','LV '+sky.lv+' / 10'));
+      if(c){ const b=el('button','sp-buy','GROW  ✦ '+c); b.type='button'; b.disabled=dust<c;
+        b.addEventListener('click', ()=>{ if(!spend(c)) return; sky.lv++; store(SKY_KEY, sky); api.sound(740,0.3,'sine',0.16); renderTop(); render(); });
+        g.append(b, el('div','sp-have', dust<c ? 'You have ✦ '+dust+'. Play to collect '+(c-dust)+' more.' : 'You have ✦ '+dust)); }
+      else g.appendChild(el('div','sp-done','FULLY GROWN'));
+      body.appendChild(g);
+      body.appendChild(el('div','sp-label','BACKGROUND'));
+      const bgs=el('div','sp-skins');
+      SKY_BG.forEach(([name,need],i)=>{ const ok=sky.lv>=need, b=el('button', skyNow().bg===i?'on':'', ok ? name : name+' · LV '+need); b.type='button'; b.disabled=!ok;
+        b.addEventListener('click', ()=>{ sky.bg=i; store(SKY_KEY, sky); render(); }); bgs.appendChild(b); });
+      body.appendChild(bgs);
+      body.appendChild(el('div','sp-label','DECORATIONS'));
+      const dc=el('div','sp-skins');
+      SKY_DECO.forEach(([id,name,need])=>{ const ok=sky.lv>=need, on=sky.deco.includes(id), b=el('button', on && ok ? 'on' : '', ok ? name : name+' · LV '+need); b.type='button'; b.disabled=!ok;
+        b.addEventListener('click', ()=>{ sky.deco=on ? sky.deco.filter(x=>x!==id) : sky.deco.concat(id); store(SKY_KEY, sky); render(); }); dc.appendChild(b); });
+      body.appendChild(dc);
+      preview();
+    }
+    wrap.append(cv, el('div','pb-name','MY SKY'), el('div','pb-fact','The background of your games. Grow MY SKY with Stardust to open more backgrounds and decorations.'), body);
+    render();
+    JPI.modal('MY SKY', wrap);
+  }
+
   // MY SPACE 페이지: 처음엔 태양계 하나. 나머지는 열릴 때 하나씩 나타남
   //  격납고 = 첫 우주선을 만나면 / 다른 별 = 태양계 행성 10개를 모두 모으면 (TRAPPIST-1 행성은 우주선 탐험으로 찾음)
   //  (오리온 성운 · 은하 중심은 나중에 업데이트로 추가: drawNebula · drawCore는 남겨 둠)
@@ -816,6 +881,7 @@
     PBShip.init({ sound:a.sound, dust:()=>dust, spend, found:id=>id==='trappist' || id==='orion' ? worldOpen(id) : found(id), discover, discoverOrion, findStar, findLook:min=>Math.random()<0.05+0.2*Math.min(1,(min||0)/720) ? addLook() : null, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
     $('sp-back').addEventListener('click', close);
     $('sp-guide').addEventListener('click', ()=>api.openGuide());
+    $('sp-sky').addEventListener('click', ()=>openSky());
     window.addEventListener('resize', ()=>{ if(view) build(); });
     // 밀면 다른 우주, 누르면 선택
     const cv=$('space-cv'); let down=null, moved=false;
@@ -835,7 +901,8 @@
     dust:()=>dust, bonkBonus,
     // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
     gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
-    addLook, canLook,
+    addLook, canLook, paintSky, openSky,
+    skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }

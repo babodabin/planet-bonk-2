@@ -162,6 +162,7 @@
     'pb2-history':v=>Array.isArray(v) && v.length<=5 && v.every(g=>g && isInt(g.s,1e6) && isInt(g.l,1000) && /^\d{4}-\d\d-\d\d$/.test(g.d)),
     'pb2-ship':v=>PBShip.valid(v),
     'pb2-trophy':v=>v && typeof v==='object' && map(v.n, x=>isInt(x,1e7)) && Array.isArray(v.done) && v.done.length<=50 && v.done.every(x=>typeof x==='string' && x.length<12),
+    'pb2-sky':v=>v && typeof v==='object' && isInt(v.lv,10) && isInt(v.bg,10) && Array.isArray(v.deco) && v.deco.length<=10 && v.deco.every(x=>typeof x==='string' && x.length<10),
     'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
     'pb2-daily':v=>v && /^\d{4}-\d\d-\d\d$/.test(v.day) && /^(\d{4}-\d\d-\d\d)?$/.test(v.last||'') && isInt(v.streak,100000) && Array.isArray(v.p) && v.p.length===3 && v.p.every(x=>isInt(x,1e6)) && Array.isArray(v.done) && v.done.length===3,
     'pb2-save':v=>v && Array.isArray(v.balls) && v.balls.length<=200 && v.balls.every(b=>b && isInt(b.tier,9) && coord(b.x) && coord(b.y) && coord(b.vx) && coord(b.vy) && isInt(b.id,1e9))
