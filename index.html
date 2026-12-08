@@ -616,7 +616,9 @@ if('serviceWorker' in navigator){
   }
   function newSeed(){ gameSeed=Date.now()%1e9; rngState=gameSeed; }
   // 난이도: 레벨 1은 6번, 그다음부터 2번씩 더
-  function quotaFor(lv){ return 4+lv*3; }
+  // 레벨마다 작게 만들어야 하는 횟수. LEVEL 7부터는 더 늘어나서 태양(LEVEL 13)까지 오래 걸림
+  //  (2026-12-08 형: 레벨이 빨리 올라 태양이 금방 나옴 → 보통 실력 시험에서 태양까지 가는 판 60% → 25%)
+  function quotaFor(lv){ return 4+lv*3+Math.max(0,lv-6)*3; }
   // 중력은 위쪽: 움직이는 행성이 위로 휘어 올라감 (가벼운 행성일수록 더)
   // 레벨마다 세지게 하면 레벨 9에서 아무도 못 넘는 벽이 생겨서 일정하게 둠 (2026-11-26 시험 결과)
   // 작은 행성은 빨리, 큰 행성은 천천히 위로 돌아감 (2026-12-07 형 요청으로 차이를 더 키움)
