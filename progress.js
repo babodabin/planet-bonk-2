@@ -131,7 +131,8 @@
     tcheck();
     const s=tstate(), x=Object.assign({ n:s.n }, tlook()), wrap=el('div','dy-list');
     wrap.appendChild(el('div','dy-note', s.done.length+' / '+TROPHIES.length+' TROPHIES'));
-    for(const t of TROPHIES){
+    // 아직 못 받은 것을 위에, 받은 것은 아래로
+    for(const t of [...TROPHIES.filter(t=>!s.done.includes(t.id)), ...TROPHIES.filter(t=>s.done.includes(t.id))]){
       const ok=s.done.includes(t.id), p=Math.min(t.n, t.get(x)||0);
       const row=el('div','dy-row'+(ok?' done':''));
       const top=el('div','dy-top'); top.append(el('span','',(ok?'🏆 ':'')+t.text), el('b','', ok ? 'DONE' : '✦ '+t.r));

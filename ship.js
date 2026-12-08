@@ -5,9 +5,9 @@
   const STAGES=[
     { type:'satellite', name:'SATELLITE', lv:1,  score:0, power:'Starter ship', color:'#4a78b8' },
     { type:'rocket',    name:'ROCKET',    lv:3,  score:1, power:'POWER SHOT: shoots 25% harder', color:'#b5493a' },
-    { type:'probe',     name:'PROBE',     lv:5,  score:2, power:'MAGNET: hits spacecraft from farther away, +5 points each', color:'#4a78b8' },
-    { type:'shuttle',   name:'SHUTTLE',   lv:7,  score:3, power:'RESCUE: one extra shield every game', color:'#8a6bb5' },
-    { type:'saucer',    name:'SAUCER',    lv:10, score:5, power:'SWAP: tap the launcher to swap with NEXT', color:'#5f9c6b' }
+    { type:'probe',     name:'PROBE',     lv:5,  score:1, power:'MAGNET: hits spacecraft from farther away, +5 points each', color:'#4a78b8' },
+    { type:'shuttle',   name:'SHUTTLE',   lv:7,  score:2, power:'RESCUE: one extra shield every game', color:'#8a6bb5' },
+    { type:'saucer',    name:'SAUCER',    lv:10, score:3, power:'SWAP: tap the launcher to swap with NEXT', color:'#5f9c6b' }
   ];
   const COST=[30,50,80,120,170,230,300,380,480];
   // 탐험: 멀수록 오래 걸리고 별가루를 많이 가져옴. 이미 찾은 곳만, 우주선 레벨(need)이 되어야 갈 수 있음

@@ -853,7 +853,16 @@ if('serviceWorker' in navigator){
   });
 
   // ───────── 별가루: 박치기·레벨 업·우주선 잡기로 모아 MY SPACE에서 씀 (화면에는 숫자로만 보여 우주는 어둡게) ─────────
-  let gameDust=0, toast=null;
+  let gameDust=0, toast=null, toastQ=[];
+  // 위쪽 알림: 이미 하나가 떠 있으면 줄 서서 기다렸다가 차례로 보임 (겹치면 앞의 것이 사라지던 것 고침, 2026-12-08)
+  function say(o){
+    if(!toast){ toast=o; return; }
+    if(toast.text===o.text){ toast=o; return; }
+    const i=toastQ.findIndex(x=>x.text===o.text);
+    if(i>=0) toastQ[i]=o; else toastQ.push(o);
+    if(toastQ.length>3) toastQ.shift();
+    toast.life=Math.min(toast.life, 0.6);   // 기다리는 알림이 있으면 지금 것은 조금 빨리 넘김
+  }
   function gain(n){ gameDust+=n; PBSpace.earn(n); daily('dust', n); }
   // 키운 행성일수록 박치기할 때 별가루를 더 줌
   function bonkDust(t){ daily('bonk', t); gain((t>=7 ? 3 : t>=4 ? 2 : 1)+PBSpace.bonkBonus(t)); }
@@ -861,7 +870,7 @@ if('serviceWorker' in navigator){
   let dailyWon=0;
   function daily(kind, v){
     const won=PBDaily.on(kind, v);
-    if(won){ dailyWon+=won; toast={ text:'DAILY GOAL  ✦ '+won, color:'#9fe0a6', life:1.4 }; sound(990, 0.3, 'sine', 0.16); }
+    if(won){ dailyWon+=won; say({ text:'DAILY GOAL  ✦ '+won, color:'#9fe0a6', life:1.4 }); sound(990, 0.3, 'sine', 0.16); }
     if(kind==='bonk') trophy('bonk');
     else if(kind!=='dust') trophy();
   }
@@ -870,7 +879,7 @@ if('serviceWorker' in navigator){
     const got=kind ? PBTrophy.add(kind, v||1) : PBTrophy.check();
     if(!got.length) return;
     const t=got[got.length-1];
-    toast={ text:'🏆 TROPHY!  ✦ '+got.reduce((a,x)=>a+x.r,0), sub:t.text, color:'#ffd98a', life:2 };
+    say({ text:'🏆 TROPHY!  ✦ '+got.reduce((a,x)=>a+x.r,0), sub:t.text, color:'#ffd98a', life:2 });
     sound(1180, 0.4, 'sine', 0.16); JPI.vibrate(30);
   }
   // MY PLANET(지구)을 키우면 생기는 방어막: 행성이 아래로 빠져도 한 번 막아 줌
@@ -956,7 +965,7 @@ if('serviceWorker' in navigator){
     }
     if(shields>0){
       shields--; low.dead=true; balls=balls.filter(b=>!b.dead);
-      toast={ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', color:'#7ab8ff', life:1.2 };
+      say({ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', color:'#7ab8ff', life:1.2 });
       sparks(low.x, low.y, '#7ab8ff', 14, 2.2); sound(300, 0.35, 'sine', 0.18); JPI.vibrate(50);
       return false;
     }
@@ -1012,7 +1021,7 @@ if('serviceWorker' in navigator){
   function roidMax(lv=level){ return lv<5 ? 0 : Math.min(4, 1+Math.floor((lv-5)/3)); }
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
-    levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null;
+    levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null; toastQ=[];
     junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[];
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
@@ -1037,9 +1046,16 @@ if('serviceWorker' in navigator){
     if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.isShip(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
   }
-  function warn(key, text, color){ if(warned[key]) return; warned[key]=true; toast={ text, color, life:1.2 }; }
+  function warn(key, text, color){ if(warned[key]) return; warned[key]=true; say({ text, color, life:1.2 }); }
   // 쏠 때마다 세어서 우주선과 방해 요소가 나옴
   // 위에서 새 행성이 하나 떨어짐 (지금 레벨에 나오는 종류)
+  function comeBack(b){
+    const r=radiusOf(b.tier);
+    sparks(b.x, H-4, PLANETS[b.tier].color, 10, 2);
+    b.x=Math.max(r, Math.min(W-r, b.x)); b.y=r; b.vx=0; b.vy=0; b.r=r*0.25; b.g=0; b.armed=true;
+    sparks(b.x, r, PLANETS[b.tier].color, 8, 1.4); sound(300,0.15,'sine',0.1);
+    say({ text:'FELL OUT — BACK ON TOP', color:'#9fc4ff', life:1.1 });
+  }
   function dropOne(){
     const t=randTier(), r=radiusOf(t), x=r+rand()*(W-2*r);
     balls.push({ id:ballSeq++, x, y:r, vx:0, vy:0, tier:t, r:r*0.25, g:0, armed:true, dead:false });
@@ -1163,7 +1179,7 @@ if('serviceWorker' in navigator){
           if(d<b.r*0.6){
             z.hp=0; z.life=z.t+30; dropDust(z.x, z.y, 3, dustValue()+2);
             sparks(z.x, z.y, '#b79cff', 14, 2.4); sparks(z.x, z.y, '#ffb45c', 16, 2.6); JPI.vibrate(30);
-            toast={ text:'THE SUN BEAT THE BLACK HOLE!', color:'#ffb45c', life:1.4 }; sound(880,0.4,'sine',0.16); trophy('hole');
+            say({ text:'THE SUN BEAT THE BLACK HOLE!', color:'#ffb45c', life:1.4 }); sound(880,0.4,'sine',0.16); trophy('hole');
             break;
           }
           continue;   // 태양은 끌려가지도 않음
@@ -1176,8 +1192,8 @@ if('serviceWorker' in navigator){
           z.hp--; sparks(z.x, z.y, '#b79cff', 12, 2.2); JPI.vibrate(20);
           if(z.hp<=0){
             z.life=z.t+30; dropDust(z.x, z.y, 3, dustValue()+2);
-            toast={ text:'BLACK HOLE GONE!', color:'#b79cff', life:1.3 }; sound(880,0.4,'sine',0.16); trophy('hole');
-          }else{ toast={ text:'BLACK HOLE HIT!  '+z.hp+' MORE', color:'#b79cff', life:1 }; sound(180,0.2,'sine',0.12); }
+            say({ text:'BLACK HOLE GONE!', color:'#b79cff', life:1.3 }); sound(880,0.4,'sine',0.16); trophy('hole');
+          }else{ say({ text:'BLACK HOLE HIT!  '+z.hp+' MORE', color:'#b79cff', life:1 }); sound(180,0.2,'sine',0.12); }
           break;
         }
         const a=0.04+pull*(1-d/140);
@@ -1198,13 +1214,13 @@ if('serviceWorker' in navigator){
     const pts=PBShip.catchPoints();
     popped+=pts; if(popped>record) record=popped;
     gain(dustN);
-    toast={ text:'+'+pts+'  ·  ✦ '+dustN, color:'#ffd98a', life:1 };
+    say({ text:'+'+pts+'  ·  ✦ '+dustN, color:'#ffd98a', life:1 });
     sparks(f.x, f.y, '#ffd98a', 8, 1.6);
     sound(920, 0.25, 'sine', 0.16); JPI.vibrate(20);
     shipsThisGame++; daily('ship', 1); daily('ship1', shipsThisGame);
     if(PBSpace.catchShip(f.id)){
       if(JPI.on('cards')) PBSpace.shipCard(f.id);
-      else toast={ text:'NEW: '+PBSpace.SHIPS[f.id].name.toUpperCase()+'  ✦ '+dustN, color:'#ffd98a', life:1.6 };
+      else say({ text:'NEW: '+PBSpace.SHIPS[f.id].name.toUpperCase()+'  ✦ '+dustN, color:'#ffd98a', life:1.6 });
     }
     trophy();
   }
@@ -1267,7 +1283,7 @@ if('serviceWorker' in navigator){
   function softHint(){
     if(softLeft<=0 || toast) return;
     softLeft--; try{ localStorage.setItem(TUT_KEY+'soft', String(softLeft)); }catch(e){}
-    toast={ text:'TOO SOFT — BONK HARDER!', color:'#9fc4ff', life:1.4 };
+    say({ text:'TOO SOFT — BONK HARDER!', color:'#9fc4ff', life:1.4 });
   }
   function tutBonk(vanished){
     const k=vanished ? 'moon' : 'bonk';
@@ -1414,16 +1430,9 @@ if('serviceWorker' in navigator){
 
         if(!b.armed && (b.y < H - BALL_R*3.2 || (b.vx===0 && b.vy===0))) b.armed=true;
 
-        if(!b.dead && b.y - b.r >= H){
-          if(shields>0){
-            shields--; b.dead=true;
-            toast={ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', color:'#7ab8ff', life:1.2 };
-            sparks(b.x, H-4, '#7ab8ff', 14, 2.2); sound(300, 0.35, 'sine', 0.18); JPI.vibrate(50);
-            continue;
-          }
-          endGame();
-          return;
-        }
+        // 아래로 빠진 행성: 게임을 끝내지 않고 위에서 다시 들어옴 (그만큼 더미가 쌓임)
+        //  (2026-12-08: 시험에서 약 3판에 1판이 행성 하나가 빠져서 갑자기 끝남 → 억울함)
+        if(!b.dead && b.y - b.r >= H){ comeBack(b); continue; }
       }
 
       for(let i=0;i<balls.length;i++){
@@ -1956,7 +1965,7 @@ if('serviceWorker' in navigator){
   function drawToast(){
     if(!toast) return;
     toast.life-=0.01;
-    if(toast.life<=0){ toast=null; return; }
+    if(toast.life<=0){ toast=toastQ.shift()||null; return; }
     ctx.save();
     ctx.globalAlpha=Math.min(1, toast.life*3);
     ctx.font='20px "Special Elite", monospace';
@@ -2211,7 +2220,7 @@ if('serviceWorker' in navigator){
     'Drag to aim, then let go. Gravity pulls UP: planets float up and pile against the top.',
     'Bonk two of the same planet HARD and both shrink one size. Two Moons vanish.',
     'Size order: Moon < Mercury < Mars < Venus < Earth < Neptune < Uranus < Saturn < Jupiter < Sun.',
-    'Game over if the pile stays past the dashed line, or a planet falls out the bottom. A red ring means danger.',
+    'Game over if the pile stays past the dashed line. A red ring means danger. A planet that falls out the bottom comes back in at the top.',
     'Every shrink counts down to the next LEVEL. Bigger planets join at later levels.',
     'Bonk two of a planet to bring it to MY SPACE. Two planets with a gold ring in NEXT are visitors: bonk them together to keep them.',
     'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.',
@@ -2340,7 +2349,7 @@ if('serviceWorker' in navigator){
     const own=loadOwn(); if(own.includes(t)) return false;
     own.push(t); try{ localStorage.setItem(OWN_KEY, JSON.stringify(own)); }catch(e){}
     markFound(t); ownedThisGame.push(t);
-    toast={ text:'NEW IN MY SPACE: '+PLANETS[t].name.toUpperCase(), color:'#ffd98a', life:1.8 };
+    say({ text:'NEW IN MY SPACE: '+PLANETS[t].name.toUpperCase(), color:'#ffd98a', life:1.8 });
     sound(880,0.35,'sine',0.16); JPI.vibrate([20,40,20]);
     return true;
   }
@@ -2365,6 +2374,23 @@ if('serviceWorker' in navigator){
     document.getElementById('guide-btn').textContent=PBShip.ready() ? 'MY SPACE !' : 'MY SPACE';
     document.getElementById('daily-btn').textContent=PBDaily.label();
     document.getElementById('trophy-btn').textContent='TROPHIES '+PBTrophy.count()+'/'+PBTrophy.total;
+    // 메뉴에서 이룬 트로피(우주선 LV 10, 행성 10개 등)는 메뉴로 돌아오면 바로 알려 줌
+    setTimeout(menuTrophy, 400);
+  }
+  function menuTrophy(){
+    if(overlay.classList.contains('hidden') || overlay.dataset.mode!=='menu' || JPI.isOpen()) return;
+    const got=PBTrophy.check();
+    if(!got.length) return;
+    const wrap=document.createElement('div'); wrap.className='dy-list';
+    for(const t of got){
+      const row=document.createElement('div'); row.className='dy-row';
+      const top=document.createElement('div'); top.className='dy-top';
+      const a=document.createElement('span'); a.textContent='🏆 '+t.text;
+      const b=document.createElement('b'); b.textContent='✦ '+t.r;
+      top.append(a, b); row.appendChild(top); wrap.appendChild(row);
+    }
+    sound(1180, 0.4, 'sine', 0.16);
+    JPI.modal('TROPHY!', wrap, ()=>renderGuideBtn());
   }
 
   // 지금 레벨에서 나올 수 있는데 처음 보는 행성이면 카드로 소개 (카드가 떠 있는 동안 게임은 멈춤)
