@@ -138,20 +138,24 @@
 
   // ───────── 키우기 규칙 ─────────
   const EARTH = 'p4';
-  const STEP = [20,40,80,150,220,300,400,500,650];
+  // 키우는 값 (2026-12-08 다시 맞춤: 한 판에 별가루 500~700개를 벌어서 전에는 1주면 다 키웠음 → 다 키우는 데 약 2달)
+  //  태양계 행성은 모두 LV 10까지. 앞 LV은 싸고 뒤로 갈수록 비쌈
+  const STEP = [80,160,300,500,800,1200,1700,2400,3300];
+  const EXO_STEP = [120,240,450,750], SMALL_STEP = [150,300];
   // 망원경: LV = 1 + 찾은 왜소행성 수. LV을 올리면 다음 왜소행성을 찾음
-  const SCOPE_COST = [40,60,80,100,120];
+  const SCOPE_COST = [200,300,400,500,600];
   const scopeLv=()=>1+FAR.filter(f=>found(f.id)).length;
   // 게임에서 만나기 어려운 큰 행성은 별가루로도 찾을 수 있음 (막다른 길 방지)
   const FIND_PLANET = [0,40,60,80,0,150,200,250,300,400];
   let api = null;
-  function maxLv(id){ return id===EARTH ? 10 : SHIPS[id] ? SHIP_MAX : FAR.some(f=>f.id===id) ? 3 : 5; }
+  function maxLv(id){ return /^p\d$/.test(id) ? 10 : SHIPS[id] ? SHIP_MAX : FAR.some(f=>f.id===id) ? 3 : 5; }
   function levelOf(id){ return Math.min(maxLv(id), Math.max(1, lv[id]||1)); }
   function costOf(id){
     const l=levelOf(id);
     if(l>=maxLv(id)) return 0;
-    if(SHIPS[id] || FAR.some(f=>f.id===id)) return [30,60][l-1];
-    return Math.ceil(STEP[l-1]*(EXO.some(e=>e.id===id) ? 1.5 : 1));
+    if(SHIPS[id] || FAR.some(f=>f.id===id)) return SMALL_STEP[l-1];
+    if(EXO.some(e=>e.id===id)) return EXO_STEP[l-1];
+    return STEP[l-1];
   }
   function found(id){
     if(/^p\d$/.test(id)) return id===EARTH || api.isOwned(+id[1]);
@@ -257,8 +261,8 @@
     c.restore();
   }
 
-  // ───────── 색 바꾸기: 원래 색 / 어스름(LV3) / 희귀(LV5). MY SPACE에서만 보임 ─────────
-  const SKINS = [['NATURAL',1],['DUSK',3],['RARE',5]];
+  // ───────── 색 바꾸기: 원래 색 / 노을(LV3) / 희귀(LV5) / 얼음(LV7) / 황금(LV10). 고른 모습은 게임 판에도 나옴 (2026-12-08) ─────────
+  const SKINS = [['NATURAL',1],['DUSK',3],['RARE',5],['ICE',7],['GOLD',10]];
   function recolor(tex, fn){
     const d=new Uint8ClampedArray(tex.data.length), s=tex.data;
     for(let i=0;i<s.length;i+=4){ const o=fn(s[i],s[i+1],s[i+2]); d[i]=o[0]; d[i+1]=o[1]; d[i+2]=o[2]; d[i+3]=255; }
@@ -272,6 +276,8 @@
     if(b.tint) tex=recolor(tex,(r,g,bl)=>[r*b.tint[0],g*b.tint[1],bl*b.tint[2]]);
     if(sk===1) tex=recolor(tex,(r,g,bl)=>[r*0.62,g*0.48,bl*0.85]);
     if(sk===2) tex=recolor(tex,(r,g,bl)=>[bl*0.9+g*0.1,r*0.75+g*0.25,r*0.35+bl*0.4+g*0.35]);
+    if(sk===3) tex=recolor(tex,(r,g,bl)=>{ const l=0.3*r+0.59*g+0.11*bl; return [l*0.7+45, l*0.85+55, l*0.95+80]; });
+    if(sk===4) tex=recolor(tex,(r,g,bl)=>{ const l=0.3*r+0.59*g+0.11*bl; return [l*1.05+50, l*0.82+30, l*0.32+5]; });
     texCache.set(key, tex);
     return tex;
   }
@@ -297,7 +303,8 @@
     s.draw(0,0); sprites.set(key, s);
     return s;
   }
-  function radius(base, id, k){ return base*k*(1+(id===EARTH ? 0.06 : 0.12)*(levelOf(id)-1)); }
+  // 키울수록 조금씩 커짐 (LV 5까지는 많이, 그 뒤로는 조금씩: LV 10이어도 너무 커지지 않게)
+  function radius(base, id, k){ const l=levelOf(id); return base*k*(1+(id===EARTH ? 0.06 : 0.1)*(Math.min(l,5)-1)+(id===EARTH ? 0.02 : 0.03)*Math.max(0,l-5)); }
 
   function build(){
     const el=$('space'), cv=$('space-cv'), d=Math.min(window.devicePixelRatio||1, 2);
@@ -494,13 +501,20 @@
     $('sp-dust').textContent='✦ '+dust+' STARDUST';
     const hint=$('sp-hint');
     const n=api.ownedCount();
-    hint.textContent = w.id==='solar' ? (n<api.PLANETS.length ? 'Bonk planets in the game to bring them here. '+n+' / '+api.PLANETS.length : 'All planets are here. Tap them to grow them.') : w.about;
+    hint.style.whiteSpace='pre-line';
+    hint.textContent = w.id==='solar' ? (n<api.PLANETS.length ? 'Bonk planets in the game to bring them here. '+n+' / '+api.PLANETS.length : 'All planets are here. Tap them to grow them.')+nextGrow() : w.about;
     $('sp-lock').style.display='none';
     // 페이지가 하나뿐이면 점도 숨김
     const dots=$('sp-dots'); dots.innerHTML='';
     if(pages.length>1) pages.forEach((p,i)=>{ const b=document.createElement('button'); b.type='button'; b.className=i===page?'on':seen.includes(p.id)?'':'new'; b.setAttribute('aria-label', p.name); b.addEventListener('click', ()=>go(i)); dots.appendChild(b); });
   }
   function go(i){ page=Math.max(0, Math.min(pages.length-1, i)); renderTop(); }
+  // 태양계에서 가장 싸게 키울 수 있는 행성 한 줄 (무엇을 키울지 헷갈리지 않게)
+  function nextGrow(){
+    let best=null;
+    for(let t=0;t<api.PLANETS.length;t++){ const id='p'+t, c=found(id) ? costOf(id) : 0; if(c && (!best || c<best.c)) best={ t, c, l:levelOf(id)+1 }; }
+    return best ? '\nNext to grow: '+api.PLANETS[best.t].name+' LV '+best.l+' · ✦ '+best.c : '';
+  }
 
   // ───────── 창 ─────────
   const el=(tag, cls, text)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(text!==undefined) e.textContent=text; return e; };
@@ -700,6 +714,8 @@
     init, open, save, earn, drawShip, shipCard, SHIPS, pickFlyer, guideSections,
     isShip:id=>!!SHIPS[id], isRare:id=>!!(SHIPS[id] && SHIPS[id].rare),
     dust:()=>dust, bonkBonus,
+    // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
+    gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }

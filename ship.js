@@ -9,7 +9,7 @@
     { type:'shuttle',   name:'SHUTTLE',   lv:7,  score:2, power:'RESCUE: one extra shield every game', color:'#8a6bb5' },
     { type:'saucer',    name:'SAUCER',    lv:10, score:3, power:'SWAP: tap the launcher to swap with NEXT', color:'#5f9c6b' }
   ];
-  const COST=[30,50,80,120,170,230,300,380,480];
+  const COST=[150,250,400,600,850,1150,1500,1900,2400];   // 2026-12-08 다시 맞춤 (전에는 몇 판이면 LV 10)
   // 탐험: 멀수록 오래 걸리고 별가루를 많이 가져옴. 이미 찾은 곳만, 우주선 레벨(need)이 되어야 갈 수 있음
   // 우주선 레벨을 올리면 같은 곳도 더 빨리 다녀옴 (LV 10이면 걸리는 시간이 약 절반)
   const TRIPS=[

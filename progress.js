@@ -152,7 +152,7 @@
   const coord=v=>typeof v==='number' && Number.isFinite(v) && Math.abs(v)<10000;
   const CHECK={
     'pb2-record':v=>isInt(v,1e6), 'pb2-dust':v=>isInt(v,1e7), 'pb2-guide':tiers, 'pb2-seen':tiers, 'pb2-own':tiers, 'pb2-total':v=>isInt(v,1e9),
-    'pb2-lv':v=>map(v,x=>isInt(x,10)), 'pb2-skin':v=>map(v,x=>isInt(x,2)), 'pb2-ships':v=>map(v,x=>isInt(x,1e6)),
+    'pb2-lv':v=>map(v,x=>isInt(x,10)), 'pb2-skin':v=>map(v,x=>isInt(x,9)), 'pb2-ships':v=>map(v,x=>isInt(x,1e6)),
     'pb2-last':v=>v && isInt(v.s,1e6) && isInt(v.l,1000),
     'pb2-history':v=>Array.isArray(v) && v.length<=5 && v.every(g=>g && isInt(g.s,1e6) && isInt(g.l,1000) && /^\d{4}-\d\d-\d\d$/.test(g.d)),
     'pb2-ship':v=>PBShip.valid(v),

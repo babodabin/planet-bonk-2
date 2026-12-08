@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.23';
+var APP_VERSION = '1.24';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-08', '1.24', 'The look you pick for a planet in MY SPACE now shows in the game too. All planets can grow to LV 10, with two new looks: ICE (LV 7) and GOLD (LV 10). Growing costs more now, so there is much more to grow, and MY SPACE shows which planet is cheapest to grow next.', '내 우주에서 고른 행성 모습이 게임에서도 보여요. 모든 행성을 LV 10까지 키울 수 있고, 새 모습 두 개가 생겼어요: 얼음(LV 7), 황금(LV 10). 키우는 값이 올라서 키울 것이 훨씬 많아졌고, 내 우주에 다음에 키우기 좋은 행성이 나와요.'],
   ['2026-12-08', '1.23', 'The Sun is much rarer in NEXT, so two Suns rarely meet. New planets no longer drop in at the top (where they could shrink by themselves): they appear low on the field and float up into an empty spot, and in later levels they are bigger. A planet that falls out the bottom comes back from below. Space junk now drifts slowly sideways a little lower, without pushing your planets. Later levels are a little longer.', '태양이 다음(NEXT)에 훨씬 드물게 나와서, 태양 두 개가 만날 일이 거의 없어요. 새 행성은 더 이상 맨 위에 갑자기 생기지 않아요 (거기서 저절로 작아지는 일이 있었어요). 판 아래쪽에서 생겨나 빈자리로 떠오르고, 후반에는 더 큰 행성이 생겨요. 아래로 빠진 행성은 아래에서 다시 떠올라요. 우주 쓰레기는 조금 아래에서 천천히 옆으로 떠다니고, 행성을 밀지 않아요. 후반 레벨이 조금 길어졌어요.'],
   ['2026-12-08', '1.22', 'GAME OVER now tells you why the game ended, and the planet that ended it glows red. Planets that appear by themselves now pop up mid-field and float up with gravity; they are almost always small (big planets come from your own shots) and come a little less often. The shield bar at the bottom is now blue dots with the word SHIELD. In Korean, a worn print-style Korean font that suits the typewriter letters.', '게임 끝 화면에 끝난 까닭이 나오고, 게임을 끝낸 행성에 빨간 고리가 생겨요. 저절로 생기는 행성은 판 가운데에서 생겨나 중력으로 위로 떠올라요. 거의 작은 행성이고(큰 행성은 내가 쏘는 것으로 와요), 조금 덜 자주 생겨요. 아래 방어막 표시가 파란 점과 "방어막" 글자로 바뀌었어요. 한국어 글씨가 타자기 글씨와 어울리는 낡은 인쇄체(흑백사진)로 바뀌었어요.'],
   ['2026-12-08', '1.21', 'In Korean, titles and buttons now use a printed-style Korean font that matches the English typewriter letters.', '한국어 화면의 제목과 버튼 글씨가 영어 타자기 글씨와 어울리는 옛 인쇄체(송명)로 바뀌었어요.'],

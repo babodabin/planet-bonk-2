@@ -671,7 +671,9 @@ if('serviceWorker' in navigator){
       composePlanet(c, tier, r, surf);
     };
   }
-  function paintQueuePlanet(cv, tier){ planetPainter(cv, tier)(0, 0); }
+  // 게임에서 쓰는 행성 그림: 내 우주에서 고른 모습(노을·희귀·얼음·황금)이 있으면 그것으로 (2026-12-08 형)
+  function gameTexture(tier){ return (typeof PBSpace!=='undefined' && PBSpace.gameTex && PBSpace.gameTex(tier)) || texture(tier); }
+  function paintQueuePlanet(cv, tier){ planetPainter(cv, tier, undefined, false, gameTexture(tier))(0, 0); }
   const launcherShip=document.getElementById('launcher-ship');
   function renderShip(boost){
     PBShip.paintLauncher(launcherShip, performance.now()/1000, boost);
@@ -1914,7 +1916,7 @@ if('serviceWorker' in navigator){
   function planetEntry(tier){
     let e=spriteCache.get(tier);
     if(e) return e;
-    const tex=texture(tier), r=radiusOf(tier), k=SCALE*DPR;
+    const tex=gameTexture(tier), r=radiusOf(tier), k=SCALE*DPR;
     const R=Math.max(4, Math.round(r*k));
     const map=sphereMap(R, tex, tier===9);
     const surf=document.createElement('canvas'); surf.width=surf.height=map.size;
@@ -2605,7 +2607,7 @@ if('serviceWorker' in navigator){
     PLANETS, FACTS, PERIOD, planetPainter, spinner, texture, padOf, rgba, seeded, sound, lockedIcon, isFound, markFound, isOwned, ownedCount, UNLOCK, openGuide, loadProgress,
     record:()=>record,
     howToFind:t=>t===0 ? 'Play a game to discover this one.' : 'Reach LEVEL '+UNLOCK[t]+' to discover this one.',
-    onClose(){ renderGuideBtn(); renderShip(false); }
+    onClose(){ renderGuideBtn(); renderShip(false); spriteCache.clear(); if(queue.length) renderQueue(); }
   });
 
   // ───────── 닉네임 · 전 세계 순위표 ─────────
