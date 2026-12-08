@@ -103,7 +103,8 @@
     { id:'ships', text:'Meet all 8 spacecraft', get:x=>x.ships, n:8, r:60 },
     { id:'rare', text:'Meet a very rare spacecraft', get:x=>x.rare, n:1, r:50 },
     { id:'ship10', text:'Upgrade your ship to LV 10', get:x=>x.shipLv, n:10, r:60 },
-    { id:'all10', text:'Bring all 10 planets to MY SPACE', get:x=>x.owned, n:10, r:100 }
+    { id:'all10', text:'Bring all 10 planets to MY SPACE', get:x=>x.owned, n:10, r:100 },
+    { id:'orion', text:'Find everything in the Orion Nebula', get:x=>x.orion, n:6, r:150 }
   ];
   let tst=null, tdirty=false, tlook=()=>({});
   function tstate(){

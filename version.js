@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.26';
+var APP_VERSION = '1.27';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-08', '1.27', 'New MY SPACE page: the ORION NEBULA, where new stars are born. It opens after you find all of TRAPPIST-1. Find 6 things there: Betelgeuse, Rigel, Orion’s Belt and the Horsehead Nebula with your telescope, and the Trapezium and baby solar systems by sending your ship (LV 10) on trips to ORION. The nebula glows brighter with each find. New trophy for finding them all.', '새 내 우주 페이지: 새 별이 태어나는 오리온 성운. TRAPPIST-1을 다 찾으면 열려요. 그곳에서 6가지를 찾아요: 망원경으로 베텔게우스, 리겔, 오리온 벨트, 말머리 성운을, 우주선(LV 10)을 오리온으로 탐험 보내서 트라페지움과 아기 태양계를 찾아요. 하나 찾을 때마다 성운이 더 밝아져요. 모두 찾으면 받는 트로피도 생겼어요.'],
   ['2026-12-08', '1.26', 'Growing a planet now teaches you more: each planet has 5 new real facts that open at LV 2, 4, 6, 8 and 10.', '행성을 키우면 더 알게 돼요: 행성마다 새 진짜 사실 5개가 LV 2, 4, 6, 8, 10에 하나씩 열려요.'],
   ['2026-12-08', '1.25', 'Ten new planet looks to collect for every planet: Aurora, Lava, Crystal, Neon, Spring, Autumn, Ocean, Midnight, and the very rare Rainbow and Galaxy. Get them by hitting a rare rainbow sparkle in a game, finishing all 3 DAILY goals, winning TROPHIES, or on ship trips. Each planet card shows how many looks you have (15 in all).', '행성마다 모을 새 모습 10가지: 오로라, 용암, 수정, 네온, 봄꽃, 단풍, 바다, 한밤, 그리고 아주 희귀한 무지개와 은하수. 게임 속 무지개 반짝이를 맞히거나, 오늘의 목표 3개를 모두 하거나, 트로피를 받거나, 우주선 탐험에서 얻어요. 행성 카드에 모은 모습 수가 나와요 (모두 15가지).'],
   ['2026-12-08', '1.24', 'The look you pick for a planet in MY SPACE now shows in the game too. All planets can grow to LV 10, with two new looks: ICE (LV 7) and GOLD (LV 10). Growing costs more now, so there is much more to grow, and MY SPACE shows which planet is cheapest to grow next.', '내 우주에서 고른 행성 모습이 게임에서도 보여요. 모든 행성을 LV 10까지 키울 수 있고, 새 모습 두 개가 생겼어요: 얼음(LV 7), 황금(LV 10). 키우는 값이 올라서 키울 것이 훨씬 많아졌고, 내 우주에 다음에 키우기 좋은 행성이 나와요.'],

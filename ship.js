@@ -22,7 +22,9 @@
     { id:'p5', name:'Neptune', need:6, min:420, dust:95 },
     { id:'pluto', name:'Pluto', need:8, min:480, dust:110 },
     // 다른 별: 다녀올 때마다 TRAPPIST-1 행성을 하나씩 찾음 (OTHER STARS 페이지가 열린 뒤)
-    { id:'trappist', name:'TRAPPIST-1', need:9, min:720, dust:150 }
+    { id:'trappist', name:'TRAPPIST-1', need:9, min:720, dust:150 },
+    // 오리온 성운: TRAPPIST-1을 다 찾으면 열림. 다녀올 때마다 성운 안쪽 것을 하나씩 찾음 (2026-12-08)
+    { id:'orion', name:'ORION', need:10, min:960, dust:220 }
   ];
   const PARTS={ 2:'Landing lights', 3:'Side boosters', 4:'Brighter engine', 5:'Antenna', 6:'Wing lights', 7:'Twin engine flame', 8:'Shield glow', 9:'Long antenna', 10:'Golden trim' };
   let api=null, st=null;
@@ -148,15 +150,15 @@
       body.append(list);
       // 탐험
       const box=el('div','ms-trips'); box.appendChild(el('div','sp-label','TRIPS'));
-      if(news){ const p=el('div','sp-have','Found '+news+'! See it on the OTHER STARS page.'); p.style.color='#ffd98a'; box.appendChild(p); }
+      if(news){ const p=el('div','sp-have','Found '+news+'! See it in MY SPACE.'); p.style.color='#ffd98a'; box.appendChild(p); }
       if(lookNews){ const p=el('div','sp-have','New look: '+lookNews.name+' for '+lookNews.planet+'!'); p.style.color='#c9a0ff'; box.appendChild(p); }
       const now=tripInfo();
       if(now && ready()){
         const n=reward(now), b=el('button','sp-buy','COLLECT  ✦ '+n); b.type='button';
         b.addEventListener('click', ()=>{
           if(!ready()) return;
-          const far=st.trip.to==='trappist', star=api.findStar(now.min); st.trip=null; save(); api.earn(n);
-          news=[far ? api.discover() : '', star].filter(Boolean).join(' and '); lookNews=api.findLook ? api.findLook(now.min) : null;
+          const to=st.trip.to, star=api.findStar(now.min); st.trip=null; save(); api.earn(n);
+          news=[to==='trappist' ? api.discover() : to==='orion' && api.discoverOrion ? api.discoverOrion() : '', star].filter(Boolean).join(' and '); lookNews=api.findLook ? api.findLook(now.min) : null;
           api.sound(news || lookNews ? 990 : 880,0.3,'sine',0.16); api.changed(); render();
         });
         box.append(el('div','sp-have','Back from '+now.name+'!'), b);
@@ -168,7 +170,7 @@
         box.appendChild(el('div','sp-have','Farther places need a higher ship LV. Upgrading makes every trip faster.'));
         for(const i of TRIPS){
           const found=api.found(i.id), lvOk=st.lv>=i.need, ok=found && lvOk, b=el('button','ms-trip'); b.type='button'; b.disabled=!ok;
-          b.append(el('span','', !found ? (i.id==='trappist' ? '???  (another star)' : '???  (not found yet)') : lvOk ? i.name : i.name+'  ·  ship LV '+i.need), el('b','', clock(tripMs(i))+'  ✦ '+reward(i)));
+          b.append(el('span','', !found ? (i.id==='trappist' ? '???  (another star)' : i.id==='orion' ? '???  (a nebula)' : '???  (not found yet)') : lvOk ? i.name : i.name+'  ·  ship LV '+i.need), el('b','', clock(tripMs(i))+'  ✦ '+reward(i)));
           b.addEventListener('click', ()=>{ if(!(api.found(i.id) && st.lv>=i.need) || st.trip) return; st.trip={ to:i.id, start:Date.now(), ms:tripMs(i) }; save(); api.sound(420,0.5,'sine',0.14); api.changed(); render(); });
           box.appendChild(b);
         }
