@@ -10,6 +10,8 @@
   const asObj = v => v && typeof v==='object' && !Array.isArray(v) ? v : {};
   let dust = Math.max(0, Math.floor(Number(load(K.dust,0))||0));
   let lv = asObj(load(K.lv,{})), skin = asObj(load(K.skin,{})), ships = asObj(load(K.ships,{}));
+  // 모아서 얻는 행성 모습: 행성마다 10가지, 얻은 것은 비트로 저장 (pb2-looks: { p3: 0b0000000101 })
+  let looks = asObj(load('pb2-looks',{}));
   let dirty = false;
   function save(){ if(!dirty) return; dirty=false; store(K.dust, dust); store(K.ships, ships); }
 
@@ -262,7 +264,48 @@
   }
 
   // ───────── 색 바꾸기: 원래 색 / 노을(LV3) / 희귀(LV5) / 얼음(LV7) / 황금(LV10). 고른 모습은 게임 판에도 나옴 (2026-12-08) ─────────
-  const SKINS = [['NATURAL',1],['DUSK',3],['RARE',5],['ICE',7],['GOLD',10]];
+  //  5번부터는 모아서 얻는 모습 (need 0): 무지개 반짝이 · 오늘의 목표 3개 · 트로피 · 우주선 탐험으로 하나씩 (형 아이디어 2026-12-08: 오래 하는 재미)
+  //  [이름, 필요 LV(0=모아서), 색 띠(밝기→색), 아주 희귀(금색 테두리, 덜 나옴)]
+  const SKINS = [['NATURAL',1],['DUSK',3],['RARE',5],['ICE',7],['GOLD',10],
+    ['AURORA',0,[[0,[5,30,40]],[0.45,[30,180,120]],[0.75,[120,240,180]],[1,[200,150,255]]]],
+    ['LAVA',0,[[0,[25,5,5]],[0.4,[150,20,10]],[0.75,[255,110,20]],[1,[255,230,120]]]],
+    ['CRYSTAL',0,[[0,[90,80,150]],[0.5,[190,170,240]],[0.8,[235,240,255]],[1,[160,240,255]]]],
+    ['NEON',0,[[0,[30,0,60]],[0.45,[255,40,200]],[0.8,[60,230,255]],[1,[240,255,255]]]],
+    ['SPRING',0,[[0,[120,60,90]],[0.5,[255,150,190]],[1,[255,240,245]]]],
+    ['AUTUMN',0,[[0,[60,25,10]],[0.45,[190,80,20]],[0.8,[240,170,40]],[1,[255,230,150]]]],
+    ['OCEAN',0,[[0,[5,20,60]],[0.5,[20,100,200]],[0.85,[80,210,230]],[1,[220,250,255]]]],
+    ['MIDNIGHT',0,[[0,[5,5,20]],[0.5,[40,40,110]],[0.85,[150,150,200]],[1,[230,230,250]]]],
+    ['RAINBOW',0,'rainbow',true],
+    ['GALAXY',0,[[0,[15,5,35]],[0.4,[90,30,140]],[0.7,[230,90,180]],[0.9,[255,220,240]],[1,[255,255,255]]],true]];
+  const LOOK0=5;   // 모아서 얻는 모습이 시작하는 자리
+  // 밝기에 따라 색 띠의 색을 칠함 (행성마다 밝기 범위가 달라서 가장 어두운 곳~가장 밝은 곳으로 늘려 씀)
+  function gradTex(tex, stops){
+    const s=tex.data; let lo=255, hi=0;
+    for(let i=0;i<s.length;i+=4){ const l=0.3*s[i]+0.59*s[i+1]+0.11*s[i+2]; if(l<lo) lo=l; if(l>hi) hi=l; }
+    const span=Math.max(1, hi-lo);
+    return recolor(tex,(r,g,b)=>{
+      const x=Math.max(0, Math.min(1, (0.3*r+0.59*g+0.11*b-lo)/span));
+      if(stops==='rainbow'){ const h=x*6*1.5%6, c=0.85*255, k=c*(1-Math.abs(h%2-1)), m=40+x*60; const rgb=h<1?[c,k,0]:h<2?[k,c,0]:h<3?[0,c,k]:h<4?[0,k,c]:h<5?[k,0,c]:[c,0,k]; return [rgb[0]+m,rgb[1]+m,rgb[2]+m]; }
+      let j=1; while(j<stops.length-1 && stops[j][0]<x) j++;
+      const [a,ca]=stops[j-1], [b2,cb]=stops[j], t=Math.max(0, Math.min(1, (x-a)/((b2-a)||1)));
+      return [ca[0]+(cb[0]-ca[0])*t, ca[1]+(cb[1]-ca[1])*t, ca[2]+(cb[2]-ca[2])*t];
+    });
+  }
+  const hasLook=(id,i)=>i>=LOOK0 && ((looks[id]|0)>>(i-LOOK0)&1)===1;
+  const lookOpen=(id,i)=>i<LOOK0 ? levelOf(id)>=SKINS[i][1] : hasLook(id,i);
+  const lookCount=id=>SKINS.reduce((n,_,i)=>n+(lookOpen(id,i)?1:0),0);
+  // 아직 없는 모습 하나를 가진 행성에 줌 (아주 희귀한 것은 1/3 확률로 덜 나옴). 줄 게 없으면 null
+  function addLook(){
+    const pool=[];
+    for(let t=0;t<api.PLANETS.length;t++){ const id='p'+t; if(!found(id)) continue;
+      for(let i=LOOK0;i<SKINS.length;i++) if(!hasLook(id,i)) pool.push({ id, t, i, w:SKINS[i][3] ? 0.35 : 1 }); }
+    if(!pool.length) return null;
+    let r=Math.random()*pool.reduce((a,x)=>a+x.w,0), pick=pool[pool.length-1];
+    for(const x of pool){ r-=x.w; if(r<0){ pick=x; break; } }
+    looks[pick.id]=(looks[pick.id]|0)|(1<<(pick.i-LOOK0)); store('pb2-looks', looks);
+    return { t:pick.t, name:SKINS[pick.i][0], planet:api.PLANETS[pick.t].name, rare:!!SKINS[pick.i][3] };
+  }
+  const canLook=()=>{ for(let t=0;t<api.PLANETS.length;t++){ const id='p'+t; if(found(id) && (looks[id]|0)!==(1<<(SKINS.length-LOOK0))-1) return true; } return false; };
   function recolor(tex, fn){
     const d=new Uint8ClampedArray(tex.data.length), s=tex.data;
     for(let i=0;i<s.length;i+=4){ const o=fn(s[i],s[i+1],s[i+2]); d[i]=o[0]; d[i+1]=o[1]; d[i+2]=o[2]; d[i+3]=255; }
@@ -278,10 +321,11 @@
     if(sk===2) tex=recolor(tex,(r,g,bl)=>[bl*0.9+g*0.1,r*0.75+g*0.25,r*0.35+bl*0.4+g*0.35]);
     if(sk===3) tex=recolor(tex,(r,g,bl)=>{ const l=0.3*r+0.59*g+0.11*bl; return [l*0.7+45, l*0.85+55, l*0.95+80]; });
     if(sk===4) tex=recolor(tex,(r,g,bl)=>{ const l=0.3*r+0.59*g+0.11*bl; return [l*1.05+50, l*0.82+30, l*0.32+5]; });
+    if(sk>=LOOK0 && SKINS[sk]) tex=gradTex(tex, SKINS[sk][2]);
     texCache.set(key, tex);
     return tex;
   }
-  function skinOf(id){ const s=skin[id]||0; return SKINS[s] && levelOf(id)>=SKINS[s][1] ? s : 0; }
+  function skinOf(id){ const s=skin[id]||0; return SKINS[s] && lookOpen(id,s) ? s : 0; }
   function solarBody(t){ const f=api.FACTS[t]; return { id:'p'+t, tier:t, name:api.PLANETS[t].name, type:f.type, size:f.size, facts:f.facts }; }
   function bodyById(id){ return /^p\d$/.test(id) ? solarBody(+id[1]) : FAR.find(f=>f.id===id) || EXO.find(e=>e.id===id); }
 
@@ -545,14 +589,17 @@
     function renderExtra(){
       extra.innerHTML='';
       const sk=el('div','sp-skins');
-      SKINS.forEach(([name,need],i)=>{
-        if(need>maxLv(id)) return;
-        const ok=levelOf(id)>=need, btn=el('button', skinOf(id)===i?'on':'', ok ? name : name+' · LV '+need);
+      const solar=/^p\d$/.test(id);
+      if(solar) extra.appendChild(el('div','sp-label','LOOKS '+lookCount(id)+' / '+SKINS.length));
+      SKINS.forEach(([name,need,,rare],i)=>{
+        if(need>maxLv(id) || (i>=LOOK0 && !solar)) return;
+        const ok=lookOpen(id,i), btn=el('button', (skinOf(id)===i?'on':'')+(rare?' rare':''), ok ? name : i>=LOOK0 ? '???' : name+' · LV '+need);
         btn.type='button'; btn.disabled=!ok;
         btn.addEventListener('click', ()=>{ skin[id]=i; store(K.skin, skin); renderExtra(); paint(); });
         sk.appendChild(btn);
       });
       extra.appendChild(sk);
+      if(solar && lookCount(id)<SKINS.length) extra.appendChild(el('div','sp-have','More looks: rainbow sparkles in games, all 3 DAILY goals, TROPHIES and ship trips.'));
       const all=MOONS[id]||[];
       if(all.length){
         const list=el('div','pb-facts'); list.appendChild(el('div','sp-label','MOONS'));
@@ -694,7 +741,7 @@
 
   function init(a){
     api=a;
-    PBShip.init({ sound:a.sound, dust:()=>dust, spend, found:id=>id==='trappist' ? worldOpen('trappist') : found(id), discover, findStar, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
+    PBShip.init({ sound:a.sound, dust:()=>dust, spend, found:id=>id==='trappist' ? worldOpen('trappist') : found(id), discover, findStar, findLook:min=>Math.random()<0.05+0.2*Math.min(1,(min||0)/720) ? addLook() : null, earn(n){ earn(n); save(); }, changed:()=>{ if(view) renderTop(); } });
     $('sp-back').addEventListener('click', close);
     $('sp-guide').addEventListener('click', ()=>api.openGuide());
     window.addEventListener('resize', ()=>{ if(view) build(); });
@@ -716,6 +763,7 @@
     dust:()=>dust, bonkBonus,
     // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
     gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
+    addLook, canLook,
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }

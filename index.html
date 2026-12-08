@@ -329,6 +329,8 @@
   .sp-skins button { font-family:-apple-system,'Segoe UI',sans-serif; font-size:12px; min-height:44px; padding:0 10px; border-radius:6px; cursor:pointer;
     color:#c8cccc; background:transparent; border:1px solid #3a3f3f; }
   .sp-skins button.on { color:#000; background:#e8eaea; border-color:#e8eaea; }
+  .sp-skins button.rare { border-color:#c9a95a; color:#ffd98a; }
+  .sp-skins button.rare.on { color:#000; background:#ffd98a; }
   .sp-skins button:disabled { color:#8a9292; cursor:default; }
   .sp-bar { height:8px; border-radius:4px; background:#1c2222; overflow:hidden; margin-top:6px; }
   .sp-bar i { display:block; height:100%; background:#78e68c; }
@@ -883,7 +885,11 @@ if('serviceWorker' in navigator){
     if(won){ dailyWon+=won; say({ text:'DAILY GOAL  ✦ '+won, color:'#9fe0a6', life:1.4 }); sound(990, 0.3, 'sine', 0.16); }
     if(kind==='bonk') trophy('bonk');
     else if(kind!=='dust') trophy();
+    lookNews();
   }
+  // 새 행성 모습을 얻으면 위쪽에 알림 (무지개 반짝이 · 오늘의 목표 3개 · 트로피)
+  function lookToast(L){ say({ text:'🎨 NEW LOOK!', sub:L.name+' '+L.planet.toUpperCase(), color:'#c9a0ff', life:1.8 }); sound(1320,0.3,'sine',0.14); }
+  function lookNews(){ if(window.PBLookNews) for(const L of PBLookNews.take()) lookToast(L); }
   // 트로피(업적): kind가 있으면 그 수를 더하고, 없으면 지금 상태만 봄. 새로 깨면 위쪽에 알림
   function trophy(kind, v){
     const got=kind ? PBTrophy.add(kind, v||1) : PBTrophy.check();
@@ -891,6 +897,7 @@ if('serviceWorker' in navigator){
     const t=got[got.length-1];
     say({ text:'🏆 TROPHY!  ✦ '+got.reduce((a,x)=>a+x.r,0), sub:t.text, color:'#ffd98a', life:2 });
     sound(1180, 0.4, 'sine', 0.16); JPI.vibrate(30);
+    lookNews();
   }
   // MY PLANET(지구)을 키우면 생기는 방어막: 행성이 아래로 빠져도 한 번 막아 줌
   let shields=0, shipsThisGame=0;
@@ -1005,6 +1012,8 @@ if('serviceWorker' in navigator){
       const x=30+rand()*(W-60), y=H*(0.2+rand()*0.55);
       if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+DUST_R+6) || dusts.some(d=>Math.hypot(d.x-x,d.y-y)<60)) continue;
       addDust(x, y, dustValue(), (rand()-0.5)*0.3, (rand()-0.5)*0.2);
+      // 아주 가끔(2%) 무지개 반짝이: 맞히면 새 행성 모습 하나 (가진 행성 중 아직 없는 모습)
+      if(rand()<0.02 && PBSpace.canLook && PBSpace.canLook()) dusts[dusts.length-1].shard=true;
       return;
     }
   }
@@ -1025,6 +1034,7 @@ if('serviceWorker' in navigator){
       if(d.got){
         gain(d.v); sparks(d.x, d.y, '#ffd98a', 12, 2); sound(1250, 0.12, 'sine', 0.1); trophy('spark');
         pops.push({ x:d.x, y:d.y, text:'+'+d.v+' ✦', life:1 });
+        if(d.shard){ const L=PBSpace.addLook && PBSpace.addLook(); if(L){ sparks(d.x, d.y, '#c9a0ff', 18, 2.4); lookToast(L); } }
       }
     }
     if(dusts.some(d=>d.got)) dusts=dusts.filter(d=>!d.got);
@@ -1045,7 +1055,7 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left })) }; }
+  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, left:d.left, sh:d.shard ? 1 : 0 })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
@@ -1056,7 +1066,7 @@ if('serviceWorker' in navigator){
     if(Array.isArray(e.holes)) holes=e.holes.slice(0,3).filter(z=>obj(z,['x','y','t','life'])).map(z=>({x:z.x,y:z.y,t:z.t,life:Math.min(9e4,z.life),hp:typeof z.hp==='number' ? Math.max(0,Math.min(HOLE_HP,Math.round(z.hp))) : HOLE_HP}));
     if(obj(e.flare,['t'])) flare={ t:e.flare.t };
     dustIn=n(e.dustIn,dustIn,99);
-    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v','left'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), left:Math.max(1,Math.min(DUST_LIFE,Math.round(d.left))), t:0 }));
+    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v','left'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), left:Math.max(1,Math.min(DUST_LIFE,Math.round(d.left))), t:0, shard:d.sh===1 }));
     if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.isShip(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
   }
@@ -2072,8 +2082,8 @@ if('serviceWorker' in navigator){
     if(!dusts.length) return;
     ctx.save();
     for(const d of dusts){
-      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=d.left<=2 ? 0.45 : 1, R=DUST_R*tw;
-      ctx.globalAlpha=0.25*fade; ctx.fillStyle='#ffd98a';
+      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=d.left<=2 ? 0.45 : 1, R=DUST_R*tw*(d.shard ? 1.35 : 1);
+      ctx.globalAlpha=0.25*fade; ctx.fillStyle=d.shard ? 'hsl('+Math.round((animT*160+d.t*40)%360)+',90%,65%)' : '#ffd98a';
       ctx.beginPath(); ctx.arc(d.x, d.y, R*1.6, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha=fade;
       ctx.beginPath();
@@ -2287,7 +2297,7 @@ if('serviceWorker' in navigator){
     'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.',
     'Later levels bring drifting space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.',
     'The Sun burns up junk and asteroids, and beats a black hole in one go.',
-    'DAILY goals and TROPHIES give extra Stardust.'
+    'DAILY goals and TROPHIES give extra Stardust and new planet looks. A rare rainbow sparkle gives a new look too.'
   ];
   function onSettingChange(key, val){
     if(key==='music' && bgm.isOn()!==val) bgm.toggle();
@@ -2449,6 +2459,11 @@ if('serviceWorker' in navigator){
       const a=document.createElement('span'); a.textContent='🏆 '+t.text;
       const b=document.createElement('b'); b.textContent='✦ '+t.r;
       top.append(a, b); row.appendChild(top); wrap.appendChild(row);
+    }
+    for(const L of (window.PBLookNews ? PBLookNews.take() : [])){
+      const row=document.createElement('div'); row.className='dy-row';
+      const a=document.createElement('span'); a.textContent='🎨 NEW LOOK: '+L.name+' '+L.planet.toUpperCase(); a.style.color='#c9a0ff';
+      row.appendChild(a); wrap.appendChild(row);
     }
     sound(1180, 0.4, 'sine', 0.16);
     JPI.modal('TROPHY!', wrap, ()=>renderGuideBtn());

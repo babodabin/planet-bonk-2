@@ -124,7 +124,7 @@
     const t0=performance.now();
     (function spin(){ if(!alive) return; paint(cv, 130, stage().type, st.lv, stage().color, (performance.now()-t0)/1000, false); requestAnimationFrame(spin); })();
     wrap.append(cv, body);
-    let timer=0, news='';
+    let timer=0, news='', lookNews=null;
     function render(){
       clearTimeout(timer);
       body.innerHTML='';
@@ -149,13 +149,15 @@
       // 탐험
       const box=el('div','ms-trips'); box.appendChild(el('div','sp-label','TRIPS'));
       if(news){ const p=el('div','sp-have','Found '+news+'! See it on the OTHER STARS page.'); p.style.color='#ffd98a'; box.appendChild(p); }
+      if(lookNews){ const p=el('div','sp-have','New look: '+lookNews.name+' for '+lookNews.planet+'!'); p.style.color='#c9a0ff'; box.appendChild(p); }
       const now=tripInfo();
       if(now && ready()){
         const n=reward(now), b=el('button','sp-buy','COLLECT  ✦ '+n); b.type='button';
         b.addEventListener('click', ()=>{
           if(!ready()) return;
           const far=st.trip.to==='trappist', star=api.findStar(now.min); st.trip=null; save(); api.earn(n);
-          news=[far ? api.discover() : '', star].filter(Boolean).join(' and '); api.sound(news ? 990 : 880,0.3,'sine',0.16); api.changed(); render();
+          news=[far ? api.discover() : '', star].filter(Boolean).join(' and '); lookNews=api.findLook ? api.findLook(now.min) : null;
+          api.sound(news || lookNews ? 990 : 880,0.3,'sine',0.16); api.changed(); render();
         });
         box.append(el('div','sp-have','Back from '+now.name+'!'), b);
       }else if(now){

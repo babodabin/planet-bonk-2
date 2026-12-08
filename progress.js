@@ -28,6 +28,10 @@
   }
   const int=v=>Number.isFinite(v) && v>0 ? Math.floor(v) : 0;
   let st=null, dirty=false, earn=()=>{};
+  // 새 행성 모습 알림: 오늘의 목표 3개를 다 하거나 트로피를 받으면 모습 하나 (게임 화면·메뉴에서 꺼내 보여 줌)
+  const lookNews=[];
+  function giveLook(){ const L=window.PBSpace && PBSpace.addLook ? PBSpace.addLook() : null; if(L) lookNews.push(L); }
+  window.PBLookNews={ take:()=>lookNews.splice(0) };
   function state(){
     const day=today();
     if(!st){
@@ -60,7 +64,7 @@
         if(s.last!==s.day){ s.streak=(s.last===yesterday() ? s.streak : 0)+1; s.last=s.day; }
       }
     });
-    if(s.done.every(Boolean) && !s.bonus){ s.bonus=true; won+=ALL_BONUS+Math.min(5,s.streak)*10; dirty=true; }
+    if(s.done.every(Boolean) && !s.bonus){ s.bonus=true; won+=ALL_BONUS+Math.min(5,s.streak)*10; dirty=true; giveLook(); }
     if(won){ earn(won); save(); }
     return won;
   }
@@ -116,7 +120,7 @@
     const s=tstate(), x=Object.assign({ n:s.n }, tlook()), got=[];
     for(const t of TROPHIES){
       if(s.done.includes(t.id) || !((t.get(x)||0)>=t.n)) continue;
-      s.done.push(t.id); got.push(t); earn(t.r); tdirty=true;
+      s.done.push(t.id); got.push(t); earn(t.r); tdirty=true; giveLook();
     }
     tsave();
     return got;
@@ -152,7 +156,7 @@
   const coord=v=>typeof v==='number' && Number.isFinite(v) && Math.abs(v)<10000;
   const CHECK={
     'pb2-record':v=>isInt(v,1e6), 'pb2-dust':v=>isInt(v,1e7), 'pb2-guide':tiers, 'pb2-seen':tiers, 'pb2-own':tiers, 'pb2-total':v=>isInt(v,1e9),
-    'pb2-lv':v=>map(v,x=>isInt(x,10)), 'pb2-skin':v=>map(v,x=>isInt(x,9)), 'pb2-ships':v=>map(v,x=>isInt(x,1e6)),
+    'pb2-lv':v=>map(v,x=>isInt(x,10)), 'pb2-skin':v=>map(v,x=>isInt(x,20)), 'pb2-looks':v=>map(v,x=>isInt(x,1023)), 'pb2-ships':v=>map(v,x=>isInt(x,1e6)),
     'pb2-last':v=>v && isInt(v.s,1e6) && isInt(v.l,1000),
     'pb2-history':v=>Array.isArray(v) && v.length<=5 && v.every(g=>g && isInt(g.s,1e6) && isInt(g.l,1000) && /^\d{4}-\d\d-\d\d$/.test(g.d)),
     'pb2-ship':v=>PBShip.valid(v),
