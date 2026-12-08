@@ -38,7 +38,7 @@
     '+ SPACE JUNK':'+ 우주 쓰레기', '+ BLACK HOLE':'+ 블랙홀', 'BLACK HOLE MOVED':'블랙홀이 옮겨 감', '+ ASTEROIDS':'+ 우주돌',
     'MORE ASTEROIDS':'우주돌이 더 많아짐', '+ SOLAR FLARES':'+ 태양 폭풍', 'THE SUN BURNS IT UP!':'태양이 태워 버렸어요!',
     'THE SUN BEAT THE BLACK HOLE!':'태양이 블랙홀을 없앴어요!', 'BLACK HOLE GONE!':'블랙홀이 사라졌어요!',
-    'STUCK ON JUNK — BREAK IT!':'쓰레기에 걸림 — 부수세요!', 'FELL OUT — BACK ON TOP':'빠진 행성 — 위에서 다시 들어옴',
+    'STUCK ON JUNK — BREAK IT!':'쓰레기에 걸림 — 부수세요!', 'FELL OUT — BACK FROM BELOW':'빠진 행성 — 아래에서 다시 떠오름',
     'TOO SOFT — BONK HARDER!':'너무 약해요 — 더 세게!', 'MOONS VANISH!':'달끼리 사라짐!', 'Two moons bonked hard are gone':'달 두 개를 세게 박치기하면 사라져요',
     'BONK! SMALLER!':'박치기! 작아짐!', 'Same planets hit hard both shrink':'같은 행성을 세게 맞히면 둘 다 작아져요',
     'A SOFT TOUCH DOES NOTHING':'살짝 닿으면 아무 일도 없어요', 'Aim close to the launcher = soft shot':'발사대 가까이 겨누면 = 약하게',
@@ -48,7 +48,7 @@
     'Tip: break junk with hard hits. Saturn and bigger break it too.':'도움말: 쓰레기는 세게 맞혀서 부수세요. 토성보다 큰 행성도 부숴요.',
     'Tip: shrink the planets closest to the line first.':'도움말: 점선에 가까운 행성부터 작게 만드세요.',
     'Game over if the pile stays past the dashed line. A red ring means danger. Blue dots at the bottom left are shields: each one saves you once.':'쌓인 행성이 점선을 넘은 채로 있으면 게임이 끝나요. 빨간 고리는 위험 표시예요. 왼쪽 아래 파란 점은 방어막이에요: 하나가 한 번씩 막아 줘요.',
-    'Every shrink counts down to the next LEVEL. Bigger planets join at later levels. Now and then a small planet appears mid-field and floats up.':'행성을 작게 만들 때마다 다음 레벨이 가까워져요. 레벨이 오를수록 큰 행성이 나와요. 가끔 판 가운데에서 작은 행성이 생겨나 위로 떠올라요.',
+    'Every shrink counts down to the next LEVEL. Bigger planets join at later levels. Now and then a new planet appears low on the field and floats up into an empty spot.':'행성을 작게 만들 때마다 다음 레벨이 가까워져요. 레벨이 오를수록 큰 행성이 나와요. 가끔 판 아래쪽에서 새 행성이 생겨나 빈자리로 떠올라요.',
     'TAP TO SKIP':'눌러서 건너뛰기', 'NOW YOU TRY!':'이제 해 보세요!', 'More tips: SETTINGS → HOW TO PLAY':'더 알아보기: 설정 → 게임 방법',
 
     // 게임 방법
@@ -59,7 +59,7 @@
     'Every shrink counts down to the next LEVEL. Bigger planets join at later levels.':'행성을 작게 만들 때마다 다음 레벨이 가까워져요. 레벨이 오를수록 큰 행성이 나와요.',
     'Bonk two of a planet to bring it to MY SPACE. Two planets with a gold ring in NEXT are visitors: bonk them together to keep them.':'같은 행성 두 개를 박치기하면 그 행성이 내 우주로 와요. 다음(NEXT)에 금색 고리가 있는 두 행성은 손님이에요. 서로 박치기하면 가질 수 있어요.',
     'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.':'반짝이는 별가루와 지나가는 우주선을 맞혀서 모으세요. 별가루는 내 우주에서 써요.',
-    'Later levels bring space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.':'높은 레벨에는 우주 쓰레기(부수지 않으면 행성을 붙잡아요), 우주돌, 블랙홀(가운데를 3번 맞히면 사라져요), 태양 폭풍이 나와요.',
+    'Later levels bring drifting space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.':'높은 레벨에는 떠다니는 우주 쓰레기(부수지 않으면 행성을 붙잡아요), 우주돌, 블랙홀(가운데를 3번 맞히면 사라져요), 태양 폭풍이 나와요.',
     'The Sun burns up junk and asteroids, and beats a black hole in one go.':'태양은 쓰레기와 우주돌을 태우고, 블랙홀도 한 번에 없애요.',
     'DAILY goals and TROPHIES give extra Stardust.':'오늘의 목표와 트로피를 이루면 별가루를 더 받아요.',
 
