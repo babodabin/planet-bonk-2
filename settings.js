@@ -6,7 +6,8 @@
   document.addEventListener('click', e=>{
     if(!e.isTrusted) return;
     const now=performance.now();
-    if(now-lastTap.t<300 && Math.abs(e.clientX-lastTap.x)<24 && Math.abs(e.clientY-lastTap.y)<24){ e.stopImmediatePropagation(); e.preventDefault(); return; }
+    // 막은 누름도 시간을 다시 잼: 빠르게 계속 누르는 동안은 첫 번만 처리 (3연타에 두 번 사던 것 고침, 2026-12-09 출시 점검)
+    if(now-lastTap.t<300 && Math.abs(e.clientX-lastTap.x)<24 && Math.abs(e.clientY-lastTap.y)<24){ lastTap.t=now; e.stopImmediatePropagation(); e.preventDefault(); return; }
     lastTap={ x:e.clientX, y:e.clientY, t:now };
   }, true);
 

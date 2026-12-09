@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.30';
+var APP_VERSION = '1.31';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-09', '1.31', 'Fixed: tapping a GROW or buy button very fast several times could buy twice. Fast repeated taps now count once.', '고침: 키우기·사기 버튼을 아주 빠르게 여러 번 누르면 두 번 사지는 일이 있었어요. 이제 빠르게 계속 눌러도 한 번만 돼요.'],
   ['2026-12-08', '1.30', 'Stardust sparkles fade faster: after about 5 seconds (rainbow sparkles after 7).', '반짝이 별가루가 더 빨리 사라져요: 약 5초 뒤 (무지개 반짝이는 7초).'],
   ['2026-12-08', '1.29', 'Stardust sparkles on the field now fade after about 8 seconds (rainbow sparkles after 10), blinking at the end. Before, they only faded after 8 shots, so waiting kept them there.', '판 위의 반짝이 별가루는 이제 약 8초가 지나면 깜빡이다 사라져요 (무지개 반짝이는 10초). 전에는 8번 쏴야 사라져서, 기다리면 계속 남아 있었어요.'],
   ['2026-12-08', '1.28', 'New in MY SPACE: MY SKY, the background of your games. Grow it with Stardust (LV 1-10) to open new backgrounds (Purple Nebula, Milky Way, Red Sun, Orion Nebula, Galaxy Core) and decorations you can turn on (twinkling stars, shooting stars, a faraway black hole, and the spacecraft you have met drifting by). The normal space background stays the default.', '내 우주에 새로: 내 하늘 = 게임 배경. 별가루로 LV 1~10을 올리면 새 배경(보라 성운, 은하수, 붉은 태양, 오리온 성운, 은하 중심)과 켜고 끌 수 있는 꾸미기(반짝이는 별, 별똥별, 먼 블랙홀, 만난 우주선이 멀리 지나가기)가 열려요. 기본은 지금 우주 그대로예요.'],
