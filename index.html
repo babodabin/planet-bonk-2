@@ -674,6 +674,15 @@ if('serviceWorker' in navigator){
     };
   }
   // 게임에서 쓰는 행성 그림: 내 우주에서 고른 모습(노을·희귀·얼음·황금)이 있으면 그것으로 (2026-12-08 형)
+  // 고른 모습(얼음·용암 등) 그림은 만드는 데 시간이 걸려서, 메뉴에서 쉬는 동안 하나씩 미리 만들어 둠
+  //  (느린 폰에서 게임을 시작할 때 0.3초 멈칫하던 것, 2026-12-09 출시 점검)
+  let warmT=0;
+  function warmLooks(){
+    clearTimeout(warmT);
+    let t=0;
+    const next=()=>{ if(t>=PLANETS.length) return; try{ if(PBSpace.gameTex) PBSpace.gameTex(t); }catch(e){} t++; warmT=setTimeout(next, 40); };
+    warmT=setTimeout(next, 300);
+  }
   function gameTexture(tier){ return (typeof PBSpace!=='undefined' && PBSpace.gameTex && PBSpace.gameTex(tier)) || texture(tier); }
   function paintQueuePlanet(cv, tier){ planetPainter(cv, tier, undefined, false, gameTexture(tier))(0, 0); }
   const launcherShip=document.getElementById('launcher-ship');
@@ -2555,6 +2564,10 @@ if('serviceWorker' in navigator){
     JPI.modal('PLANET GUIDE', body, ()=>stop());
     function grid(){
       stop(); body.innerHTML='';
+      // 그림은 한 번에 다 그리지 않고 한 장면에 3개씩 (느린 폰에서 도감을 열 때 0.6초 멈칫하던 것, 2026-12-09 출시 점검)
+      const jobs=[]; let alive=true;
+      const run=()=>{ if(!alive) return; for(let i=0;i<3 && jobs.length;i++) jobs.shift()(); if(jobs.length) requestAnimationFrame(run); };
+      stop=()=>{ alive=false; };
       const count=document.createElement('div'); count.className='pb-count';
       count.textContent=ownedCount()+' / '+PLANETS.length+' IN MY SPACE';
       const note=document.createElement('div'); note.className='pb-note';
@@ -2568,7 +2581,7 @@ if('serviceWorker' in navigator){
         cell.append(cv, label); g.appendChild(cell);
         // 도감에는 전부 보임. 아직 MY SPACE에 없는 행성은 흐리게
         label.textContent=(t+1)+'. '+PLANETS[t].name+(isOwned(t) ? ' ✓' : '');
-        planetPainter(cv, t, 56, true)(0, 0);
+        jobs.push(()=>planetPainter(cv, t, 56, true)(0, 0));
         if(!isOwned(t)) cell.classList.add('dim');
         cell.addEventListener('click', ()=>detail(t));
       }
@@ -2583,10 +2596,11 @@ if('serviceWorker' in navigator){
           const cv=document.createElement('canvas'), label=document.createElement('span');
           label.textContent=it.name+(it.ok ? ' ✓' : '');
           cell.append(cv, label); g2.appendChild(cell);
-          it.paint(cv, 56, false);
+          jobs.push(()=>it.paint(cv, 56, false));
           cell.addEventListener('click', ()=>extra(it, sec));
         }
       }
+      requestAnimationFrame(run);
     }
     function extra(it, sec){
       stop(); body.innerHTML='';
@@ -2648,8 +2662,9 @@ if('serviceWorker' in navigator){
     PLANETS, FACTS, PERIOD, planetPainter, spinner, texture, padOf, rgba, seeded, sound, lockedIcon, isFound, markFound, isOwned, ownedCount, UNLOCK, openGuide, loadProgress,
     record:()=>record,
     howToFind:t=>t===0 ? 'Play a game to discover this one.' : 'Reach LEVEL '+UNLOCK[t]+' to discover this one.',
-    onClose(){ renderGuideBtn(); renderShip(false); spriteCache.clear(); bgCache=null; idleDrawn=false; if(queue.length) renderQueue(); }
+    onClose(){ renderGuideBtn(); renderShip(false); spriteCache.clear(); bgCache=null; idleDrawn=false; if(queue.length) renderQueue(); warmLooks(); }
   });
+  warmLooks();   // 처음 켤 때도 미리 만들어 둠
 
   // ───────── 닉네임 · 전 세계 순위표 ─────────
   const rankLine=document.getElementById('rank-line');

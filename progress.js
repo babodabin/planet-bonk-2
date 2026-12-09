@@ -169,6 +169,11 @@
       && Array.isArray(v.queue) && v.queue.length===4 && v.queue.every(t=>isInt(t,9)) && isInt(v.level,1000) && v.level>=1 && isInt(v.popped,1e6)
       && coord(v.until) && isInt(v.record,1e6) && isInt(v.ballSeq,1e9) && (v.gd===undefined || isInt(v.gd,1e6)) && (v.sh===undefined || isInt(v.sh,9)) && (v.seed===undefined || isInt(v.seed,1e9)) && (v.rs===undefined || (Number.isInteger(v.rs) && Math.abs(v.rs)<2**32))
   };
+  // 글자 그대로 저장하는 설정 · 첫 판 안내 표시도 같이 지킴 (되살린 뒤 소리 설정이 바뀌거나 시범이 다시 나오던 것, 2026-12-09 출시 점검)
+  const RAW=[[/^pb2-(music|sfx|vibe|cards)$/, /^(on|off)$/], [/^pb2-vol$/, /^(low|mid|high)$/], [/^pb2-lang$/, /^(en|ko)$/],
+    [/^pb2-(tut|help)-[a-z0-9]{1,16}$/, /^1$/], [/^pb2-tut-soft$/, /^[0-9]$/]];   // tut-soft는 남은 안내 횟수(숫자)
+  const rawOk=(k,v)=>typeof v==='string' && RAW.some(([kr,vr])=>kr.test(k) && vr.test(v));
+  function rawNow(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i), v=localStorage.getItem(k); if(rawOk(k,v)) o[k]=v; } return o; }
   function sum(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
   function makeCode(){
     const o={};
@@ -176,6 +181,7 @@
       try{ const v=JSON.parse(localStorage.getItem(k)); if(v!==null && CHECK[k](v)) o[k]=v; }catch(e){}
     }
     const name=localStorage.getItem('pb2-name'); if(name && PBRank.validName(name)==='') o['pb2-name']=name;
+    o.raw=rawNow();
     const json=JSON.stringify(o);
     return 'PB2.'+btoa(json).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')+'.'+sum(json);
   }
@@ -189,13 +195,16 @@
       if(!o || typeof o!=='object') return null;
       for(const k of Object.keys(CHECK)) if(o[k]!==undefined && CHECK[k](o[k])) out[k]=o[k];
       if(typeof o['pb2-name']==='string' && PBRank.validName(o['pb2-name'])==='') out['pb2-name']=o['pb2-name'];
+      if(o.raw && typeof o.raw==='object' && !Array.isArray(o.raw)){ out.raw={}; for(const [k,v] of Object.entries(o.raw).slice(0,60)) if(rawOk(k,v)) out.raw[k]=v; }
       return out['pb2-guide'] || out['pb2-record']!==undefined ? out : null;   // 빈 코드로 기록을 지우는 일 방지
     }catch(e){ return null; }
   }
   function apply(o){
     // 코드에 없는 기록은 지워서, 저장했을 때와 똑같이 만듦
     for(const k of Object.keys(CHECK)) if(o[k]===undefined) localStorage.removeItem(k);
-    for(const [k,v] of Object.entries(o)) localStorage.setItem(k, k==='pb2-name' ? v : JSON.stringify(v));
+    // 설정·안내 표시: 새 코드(raw가 있는 코드)일 때만 그대로 맞춤 (예전 코드로 되살리면 지금 설정은 그대로 둠)
+    if(o.raw){ for(const k of Object.keys(rawNow())) if(!(k in o.raw)) localStorage.removeItem(k); for(const [k,v] of Object.entries(o.raw)) localStorage.setItem(k, v); }
+    for(const [k,v] of Object.entries(o)) if(k!=='raw') localStorage.setItem(k, k==='pb2-name' ? v : JSON.stringify(v));
   }
   function summary(o){
     const lv=o['pb2-lv']||{}, grown=Object.values(lv).reduce((a,b)=>a+Math.max(0,b-1),0);

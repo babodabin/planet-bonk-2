@@ -50,7 +50,9 @@
   .jpi-help p::before{content:'•';position:absolute;left:0;color:#6c7171;}
   .jpi-close{min-height:44px;align-self:center;font-family:'Special Elite',monospace;font-size:15px;letter-spacing:0.16em;
     color:#000;background:#e8eaea;border:none;border-radius:4px;padding:9px 30px;cursor:pointer;
-    box-shadow:0 0 14px rgba(255,255,255,0.35);}
+    box-shadow:0 0 14px rgba(255,255,255,0.35), 0 0 0 16px #050505;
+    position:sticky;bottom:0;z-index:2;}
+  /* 위 position:sticky — 창 내용이 길어도 닫기 버튼은 늘 창 아래에 보임 (작은 화면에서 스크롤해야 보이던 것, 2026-12-09 출시 점검) */
   .jpi-extra{min-height:44px;margin-top:6px;font-family:'Special Elite',monospace;font-size:14px;letter-spacing:0.14em;
     color:#c8cccc;background:transparent;border:1px solid #3a3f3f;border-radius:6px;padding:9px;cursor:pointer;}
   .jpi-close:active,.jpi-toggle:active,.jpi-extra:active{transform:translateY(1px);}
