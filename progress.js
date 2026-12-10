@@ -104,14 +104,15 @@
     { id:'rare', text:'Meet a very rare spacecraft', get:x=>x.rare, n:1, r:50 },
     { id:'ship10', text:'Upgrade your ship to LV 10', get:x=>x.shipLv, n:10, r:60 },
     { id:'all10', text:'Bring all 10 planets to MY SPACE', get:x=>x.owned, n:10, r:100 },
-    { id:'orion', text:'Find everything in the Orion Nebula', get:x=>x.orion, n:6, r:150 }
+    { id:'orion', text:'Find everything in the Orion Nebula', get:x=>x.orion, n:6, r:150 },
+    { id:'combo', text:'Make 50 combos', get:x=>x.n.combo, n:50, r:60 }
   ];
   let tst=null, tdirty=false, tlook=()=>({});
   function tstate(){
     if(tst) return tst;
     let v=null; try{ v=JSON.parse(localStorage.getItem(TKEY)); }catch(e){}
     const n=v && v.n && typeof v.n==='object' ? v.n : {};
-    tst={ n:{ bonk:int(n.bonk), junk:int(n.junk), hole:int(n.hole), spark:int(n.spark) },
+    tst={ n:{ bonk:int(n.bonk), junk:int(n.junk), hole:int(n.hole), spark:int(n.spark), combo:int(n.combo) },
       done:Array.isArray(v&&v.done) ? v.done.filter(id=>TROPHIES.some(t=>t.id===id)) : [] };
     return tst;
   }

@@ -861,6 +861,7 @@ if('serviceWorker' in navigator){
       tier: tier, r: r,
       armed: false, dead: false, vis, earth: earthShot ? earthHits() : 0
     });
+    comboN=0;
     if(earthShot){ earthLeft--; earthArmed=false; renderEarthBtn(); renderQueue(); }
     else { queue.shift(); qv.shift(); refillQueue(); }
     onShot(firedBall);
@@ -879,7 +880,7 @@ if('serviceWorker' in navigator){
       const a=ang+da, px=-Math.sin(ang)*off, py=Math.cos(ang)*off;
       balls.push({ id:ballSeq++, x:lp.x+px, y:lp.y-r+py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, tier:S.tier, r, armed:false, dead:false, vis:false, earth:S.hits, sp:id });
     }
-    spLeft[id]--; spArmed=null; renderEarthBtn(); renderQueue();
+    spLeft[id]--; spArmed=null; comboN=0; renderEarthBtn(); renderQueue();
     onShot(ballSeq-1);
     sound(520, 0.2, 'sine', 0.14); saveProgress();
   }
@@ -926,6 +927,17 @@ if('serviceWorker' in navigator){
     toast.life=Math.min(toast.life, 0.6);   // 기다리는 알림이 있으면 지금 것은 조금 빨리 넘김
   }
   function gain(n){ gameDust+=n; PBSpace.earn(n); daily('dust', n); }
+  // 콤보 (2026-12-10): 한 번 쏜 뒤 다음 발사 전까지 박치기가 두 번 이상 이어지면 COMBO ×n — 점수 +n, 별가루 +n
+  //  (공짜 도움을 없앤 대신, 잘 겨눈 사람이 받는 도움)
+  let comboN=0;
+  function comboHit(x, y){
+    comboN++;
+    if(comboN<2) return;
+    popped+=comboN; if(popped>record) record=popped; gain(comboN);
+    pops.push({ x, y:y-18, text:'COMBO ×'+comboN+'  +'+comboN, life:1.4, big:true });
+    sound(700+comboN*120, 0.18, 'sine', 0.14); JPI.vibrate(15);
+    trophy('combo', 1);
+  }
   // 키운 행성일수록 박치기할 때 별가루를 더 줌
   function bonkDust(t){ daily('bonk', t); gain((t>=7 ? 3 : t>=4 ? 2 : 1)+PBSpace.bonkBonus(t)); }
   // 매일 목표에 알림. 깬 목표가 있으면 위쪽에 잠깐 표시
@@ -966,7 +978,7 @@ if('serviceWorker' in navigator){
     belt:{ name:"ORION'S BELT", col:'200,220,255', tier:1, hits:1, three:true },
     trap:{ name:'TRAPEZIUM', col:'235,240,255', tier:2, hits:1, boom:90, max:4 }
   };
-  const starsOwned=()=>typeof PBSpace!=='undefined' && PBSpace.powerStars ? PBSpace.powerStars().filter(id=>STAR_SHOTS[id]) : [];
+  const starsOwned=()=>typeof PBSpace!=='undefined' && PBSpace.powerStars ? (PBSpace.powerStars()||[]).filter(id=>STAR_SHOTS[id]) : [];
   function freshStars(){ const o={}; for(const id of starsOwned()) o[id]=1; return o; }
   function starGlow(c, x, y, r, col){
     const g=c.createRadialGradient(x,y,0,x,y,r*1.8); g.addColorStop(0,'rgba(255,255,255,0.95)'); g.addColorStop(0.35,'rgba('+col+',0.9)'); g.addColorStop(1,'rgba('+col+',0)');
@@ -1674,7 +1686,7 @@ if('serviceWorker' in navigator){
             if(!pairCooldown.has(key)){
               pairCooldown.set(key, 20);
               sparks((a.x+c.x)/2, (a.y+c.y)/2, '#7ab8ff', 18, 2.4); sparks((a.x+c.x)/2, (a.y+c.y)/2, '#ffffff', 6, 1.6);
-              shrink(o); gain(1); e.earth--; JPI.vibrate(20);
+              comboHit((a.x+c.x)/2, (a.y+c.y)/2); shrink(o); gain(1); e.earth--; JPI.vibrate(20);
               if(e.earth<=0){ e.dead=true; sparks(e.x, e.y, '#7ab8ff', 14, 2); }
               levelCheck();
               if(e.dead || o.dead) continue;
@@ -1702,6 +1714,7 @@ if('serviceWorker' in navigator){
               sparks((a.x+c.x)/2, (a.y+c.y)/2, '#ffffff', 6, 1.8);
               bonkDust(a.tier);
               popped+=PBShip.bonkScore();   // 우주선 단계마다 박치기 덤 점수
+              comboHit((a.x+c.x)/2, (a.y+c.y)/2);
               shrink(a); shrink(c); tutBonk(a.dead);
               if(dist>0.0001){
                 const knx=dx/dist, kny=dy/dist;
@@ -2300,7 +2313,9 @@ if('serviceWorker' in navigator){
   function drawPops(){
     if(!pops.length) return;
     ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='16px "Special Elite", monospace'; ctx.fillStyle='#ffd98a';
-    for(const p of pops){ p.life-=0.02; p.y-=0.5; ctx.globalAlpha=Math.max(0,p.life); ctx.fillText(p.text, p.x, p.y-14); }
+    for(const p of pops){ p.life-=0.02; p.y-=0.5; ctx.globalAlpha=Math.max(0,Math.min(1,p.life));
+      if(p.big){ ctx.font='20px "Special Elite", monospace'; ctx.fillStyle='#9fe0ff'; ctx.fillText(p.text, p.x, p.y-14); ctx.font='16px "Special Elite", monospace'; ctx.fillStyle='#ffd98a'; }
+      else ctx.fillText(p.text, p.x, p.y-14); }
     ctx.restore();
     pops=pops.filter(p=>p.life>0);
   }
@@ -2498,6 +2513,7 @@ if('serviceWorker' in navigator){
   const HELP = [
     'Drag to aim, then let go. Gravity pulls UP: planets float up and pile against the top.',
     'Bonk two of the same planet HARD and both shrink one size. Two Moons vanish.',
+    'One shot that leads to two or more bonks is a COMBO: extra points and Stardust.',
     'Size order: Moon < Mercury < Mars < Venus < Earth < Neptune < Uranus < Saturn < Jupiter < Sun.',
     'Game over if the pile stays past the dashed line. A red ring means danger. Blue dots at the bottom left are shields: each one saves you once.',
     'Every shrink counts down to the next LEVEL. Bigger planets join at later levels. Now and then a new planet appears low on the field and floats up into an empty spot.',

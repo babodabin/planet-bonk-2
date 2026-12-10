@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.35';
+var APP_VERSION = '1.36';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-10', '1.36', 'New: COMBO! When one shot leads to two or more bonks, you get COMBO ×2, ×3… with extra points and Stardust. New trophy: make 50 combos.', '새로 생김: 콤보! 한 번 쏴서 박치기가 두 번 이상 이어지면 콤보 ×2, ×3…이 되고 점수와 별가루를 더 받아요. 새 트로피: 콤보 50번 하기.'],
   ['2026-12-10', '1.35', 'Stars you collect are power shots too! Crab Nebula explodes, Twin Stars split in two, Betelgeuse makes a big explosion, Rigel flies through planets, Orion’s Belt sends three stars, and the Trapezium shrinks the 4 nearest planets. Each one once a game: tap the star button at the bottom right and pick one. Power shots now keep their speed until they hit.', '모은 별도 센 별이 됐어요! 게 성운은 터지고, 쌍둥이 별은 둘로 갈라지고, 베텔게우스는 크게 터지고, 리겔은 행성을 뚫고 지나가고, 오리온 벨트는 별 셋을 쏘고, 트라페지움은 가장 가까운 행성 4개를 작게 해요. 별마다 판마다 1번: 오른쪽 아래 별 버튼을 눌러 골라요. 센 별은 맞힐 때까지 느려지지 않아요.'],
   ['2026-12-10', '1.34', 'Your Earth is now a power shot! Grow Earth in MY SPACE to LV 3 and an Earth button appears at the bottom right of the field: tap it and your next shot is your own Earth, which shrinks any planet it hits, whatever kind. LV 3: once a game, LV 6: twice, LV 10: three times and each shot can hit up to 3 planets.', '내 지구가 센 별이 됐어요! 내 우주에서 지구를 LV 3까지 키우면 판 오른쪽 아래에 지구 버튼이 생겨요. 누르면 다음에 쏘는 것이 내 지구이고, 맞힌 행성은 종류와 상관없이 한 단계 작아져요. LV 3: 판마다 1번, LV 6: 2번, LV 10: 3번이고 한 번에 행성 3개까지 맞혀요.'],
   ['2026-12-10', '1.33', 'Harder and fairer: the Sun now joins at LEVEL 15 (was 13) and asteroids start at LEVEL 7 (was 5), a little slower. Solar flares only shake the screen and no longer push your planets. New planets appear only where they can settle above the dashed line. Space junk now appears near the dashed line, away from your pile.', '더 어렵고 공정하게: 태양은 레벨 15부터(전에는 13), 우주돌은 레벨 7부터(전에는 5) 조금 느리게 나와요. 태양 폭풍은 화면만 흔들고 행성을 밀지 않아요. 새 행성은 점선 위에 제대로 자리 잡을 수 있을 때만 생겨요. 우주 쓰레기는 쌓인 행성에서 떨어진 점선 근처에 생겨요.'],
