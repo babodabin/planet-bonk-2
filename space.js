@@ -68,6 +68,26 @@
     "p8": ["Jupiter has more than 90 known moons.", "Jupiter has faint rings that are hard to see.", "Jupiter's magnetic field is the strongest of all the planets.", "More than 1,300 Earths could fit inside Jupiter.", "Jupiter is made mostly of hydrogen and helium, like the Sun."],
     "p9": ["The Sun is about 4.6 billion years old.", "The surface of the Sun is about 5,500°C.", "About 1.3 million Earths could fit inside the Sun.", "The Sun spins too: about once every 27 days.", "In about 5 billion years, the Sun will swell into a red giant."]};
   const FACT_LV = [2,4,6,8,10];
+  // 우주 퀴즈 (2026-12-10): 내가 찾은 행성의 사실에서 행성 이름을 가리고 "어느 행성일까?" 3개 중에서 고르기
+  //  문제는 찾은 행성의 첫 사실 + 키워서 알게 된 사실에서 나옴. 날짜·순서로 정해져서 창을 다시 열어도 같은 문제
+  const QUIZ_EN=['Moon','Mercury','Mars','Venus','Earth','Neptune','Uranus','Saturn','Jupiter','Sun'];
+  const QUIZ_KO=[/달(?=[은는이가의에을를도과와로\s,.])/g,/수성/g,/화성/g,/금성/g,/지구/g,/해왕성/g,/천왕성/g,/토성/g,/목성/g,/태양(?!계)/g];
+  function quizQ(day, n){
+    const seedOf=k=>{ let h=2166136261; for(let i=0;i<k.length;i++){ h^=k.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)%999999937+1; };
+    const rnd=api.seeded(seedOf('quiz-'+day+'-'+n)), mix=api.seeded(seedOf('quiz-'+day));
+    const own=[]; for(let t=0;t<10;t++) if(api.isOwned(t)) own.push(t);
+    if(!own.length) own.push(0);
+    const pool=[];
+    own.forEach(t=>{ const id='p'+t; (LV_FACTS[id]||[]).forEach((f,i)=>{ if(i===0 || levelOf(id)>=FACT_LV[i]) pool.push([t,f]); }); });
+    for(let i=pool.length-1;i>0;i--){ const j=Math.floor(mix()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }   // 하루 동안 같은 문제가 또 나오지 않게
+    const [t,f]=pool[n%pool.length];
+    let text=(typeof window.T==='function' ? window.T(f) : f);
+    text=text.replace(new RegExp('\\b'+QUIZ_EN[t]+'\\b','g'),'____').replace(QUIZ_KO[t],'____');
+    const others=own.filter(x=>x!==t); for(let x=0;x<10;x++) if(others.length<2 && x!==t && !others.includes(x)) others.push(x);
+    const pick=[]; while(pick.length<2){ const x=others.splice(Math.floor(rnd()*others.length),1)[0]; pick.push(x); }
+    const choices=[t, ...pick]; for(let i=choices.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [choices[i],choices[j]]=[choices[j],choices[i]]; }
+    return { text, answer:t, choices:choices.map(x=>({ tier:x, name:api.PLANETS[x].name.toUpperCase() })) };
+  }
   const MOONS = {
     p2:[['Phobos','#9a8678','Phobos is slowly moving closer to Mars.'],['Deimos','#b5a596','Deimos is the smaller of the two moons of Mars.']],
     p5:[['Triton','#d9c9c4','Triton orbits Neptune backwards.']],
@@ -913,7 +933,7 @@
     dust:()=>dust, bonkBonus,
     // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
     gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
-    addLook, canLook, paintSky, openSky,
+    addLook, canLook, paintSky, openSky, quizQ,
     earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),

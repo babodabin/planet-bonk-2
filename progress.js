@@ -91,7 +91,40 @@
       if(!t.played){ const b=el('button','sp-buy',"PLAY TODAY'S GAME"); b.type='button'; b.id='today-btn'; b.style.marginTop='8px'; b.addEventListener('click', ()=>{ close(); todayApi.start(); }); box.appendChild(b); }
       wrap.appendChild(box);
     }
+    // 우주 퀴즈 (2026-12-10): 하루 3문제, 맞히면 ✦ 10
+    if(typeof PBSpace!=='undefined' && PBSpace.quizQ){ const qb=el('div','dy-row'); wrap.appendChild(qb); quizBox(qb, s.day); }
     close=JPI.modal('DAILY GOALS', wrap);
+  }
+
+  const QUIZ_N=3, QUIZ_DUST=10;
+  function quizState(day){ let v=null; try{ v=JSON.parse(localStorage.getItem('pb2-quiz')); }catch(e){} return v && v.day===day ? v : { day, n:0, ok:0 }; }
+  function quizBox(box, day){
+    box.textContent='';
+    const q=quizState(day), top=el('div','dy-top');
+    top.append(el('span','','SPACE QUIZ'), el('b','', q.n>=QUIZ_N ? 'DONE' : (q.n+1)+' / '+QUIZ_N));
+    box.appendChild(top);
+    if(q.n>=QUIZ_N){ box.appendChild(el('div','dy-num', 'Quiz done for today: '+q.ok+' / '+QUIZ_N+' right. New questions tomorrow.')); return; }
+    const Q=PBSpace.quizQ(day, q.n);
+    box.appendChild(el('div','dy-num', 'Which one is this? ✦ '+QUIZ_DUST+' for a right answer.'));
+    const qt=el('div','dy-quiz', Q.text); qt.style.cssText='margin:8px 0;line-height:1.45;color:#e8eef0'; box.appendChild(qt);
+    const row=el('div',''); row.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    Q.choices.forEach(c=>{
+      const b=el('button','sp-buy',c.name); b.type='button'; b.style.flex='1';
+      b.addEventListener('click', ()=>{
+        const cur=quizState(day); if(cur.n!==q.n) return;   // 두 번 눌림 막기
+        const right=c.tier===Q.answer;
+        cur.n++; if(right){ cur.ok++; earn(QUIZ_DUST); }
+        try{ localStorage.setItem('pb2-quiz', JSON.stringify(cur)); }catch(e){}
+        row.querySelectorAll('button').forEach(x=>{ x.disabled=true; });
+        const res=el('div','dy-num', right ? 'RIGHT!  ✦ '+QUIZ_DUST : 'The answer: '+Q.choices.find(x=>x.tier===Q.answer).name);
+        res.style.cssText='margin-top:8px;color:'+(right?'#9fe0ff':'#ffb090');
+        const nx=el('button','sp-buy', cur.n>=QUIZ_N ? 'OK' : 'NEXT'); nx.type='button'; nx.style.marginTop='8px';
+        nx.addEventListener('click', ()=>quizBox(box, day));
+        box.append(res, nx);
+      });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
   }
 
   // ───────── 트로피(업적): 한 번 깨면 끝. 받을 때 별가루 ─────────
@@ -173,6 +206,7 @@
     'pb2-ship':v=>PBShip.valid(v),
     'pb2-trophy':v=>v && typeof v==='object' && map(v.n, x=>isInt(x,1e7)) && Array.isArray(v.done) && v.done.length<=50 && v.done.every(x=>typeof x==='string' && x.length<12),
     'pb2-sky':v=>v && typeof v==='object' && isInt(v.lv,10) && isInt(v.bg,10) && Array.isArray(v.deco) && v.deco.length<=10 && v.deco.every(x=>typeof x==='string' && x.length<10),
+    'pb2-quiz':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.n,10) && isInt(v.ok,10),
     'pb2-today':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.best,1e6) && typeof v.played==='boolean',
     'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
     'pb2-daily':v=>v && /^\d{4}-\d\d-\d\d$/.test(v.day) && /^(\d{4}-\d\d-\d\d)?$/.test(v.last||'') && isInt(v.streak,100000) && Array.isArray(v.p) && v.p.length===3 && v.p.every(x=>isInt(x,1e6)) && Array.isArray(v.done) && v.done.length===3,
