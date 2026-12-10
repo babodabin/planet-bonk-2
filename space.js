@@ -178,6 +178,59 @@
     { id:'disk', name:'Baby solar systems', how:'trip', at:[0.7,0.6], type:'Disks of dust around new stars',
       facts:['Many new stars in Orion have flat disks of gas and dust around them.','Planets may form in them, like Earth once did around our Sun.'] }
   ];
+  // ───────── 오리온자리 (2026-12-10): 오리온 성운이 열리면 생기는 페이지. 찾은 별은 빛나고, 양쪽 별을 다 찾으면 선으로 이어짐 ─────────
+  //  베텔게우스·리겔·오리온 벨트는 오리온 성운에서 찾은 것 그대로. 벨라트릭스·메이사·사이프는 망원경을 더 올려서 찾음 (형 선택)
+  const ORI_STARS = [
+    { id:'bella', name:'Bellatrix', how:'scope', type:'Blue giant star · about 250 light-years away',
+      facts:['Bellatrix marks one shoulder of Orion, the hunter.','Its name means "female warrior".'] },
+    { id:'meissa', name:'Meissa', how:'scope', type:'Hot blue star · about 1,100 light-years away',
+      facts:['Meissa marks the head of Orion.','A huge ring of glowing gas surrounds it.'] },
+    { id:'saiph', name:'Saiph', how:'scope', type:'Blue supergiant star · about 650 light-years away',
+      facts:['Saiph marks one knee of Orion.','It is about as bright as Rigel, but much of its light is ultraviolet, which our eyes cannot see.'] }
+  ];
+  // 별자리 그림: 자리(가로·세로 비율)와 색. 벨트는 별 셋이 한 묶음
+  const CONST_PTS = { meissa:[[0.5,0.13]], betel:[[0.3,0.26]], bella:[[0.7,0.29]], belt:[[0.42,0.54],[0.5,0.515],[0.58,0.49]], saiph:[[0.34,0.84]], rigel:[[0.7,0.8]] };
+  const CONST_COL = { meissa:'200,215,255', betel:'255,140,90', bella:'170,200,255', belt:'190,210,255', saiph:'170,195,255', rigel:'150,185,255' };
+  const CONST_LINES = [['meissa',0,'betel',0],['meissa',0,'bella',0],['betel',0,'bella',0],['betel',0,'belt',0],['bella',0,'belt',2],['belt',0,'belt',1],['belt',1,'belt',2],['belt',0,'saiph',0],['belt',2,'rigel',0]];
+  const constFound=()=>Object.keys(CONST_PTS).filter(found).length;
+  function drawConst(c, s, hits){
+    const v=view, P=(a)=>({ x:v.vw*(0.12+0.76*a[0]), y:v.top+(v.bottom-v.top)*a[1] });
+    const done=constFound()===6;
+    // 칼 자리: 오리온 성운 (찾은 만큼 밝게)
+    const sw=P([0.5,0.66]), g=c.createRadialGradient(sw.x,sw.y,0,sw.x,sw.y,26*v.k), al=0.15+0.5*orionFound()/ORION.length;
+    g.addColorStop(0,'rgba(220,120,170,'+al.toFixed(2)+')'); g.addColorStop(1,'rgba(220,120,170,0)'); c.fillStyle=g; c.beginPath(); c.arc(sw.x,sw.y,26*v.k,0,Math.PI*2); c.fill();
+    c.strokeStyle=done ? 'rgba(255,217,138,'+(0.55+0.25*Math.sin(s*2)).toFixed(2)+')' : 'rgba(160,190,255,0.45)'; c.lineWidth=1.3*v.k;
+    for(const [a,i,b,j] of CONST_LINES){
+      if(!found(a) || !found(b)) continue;
+      const p=P(CONST_PTS[a][i]), q=P(CONST_PTS[b][j]); c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(q.x,q.y); c.stroke();
+    }
+    for(const id in CONST_PTS){
+      const ok=found(id);
+      CONST_PTS[id].forEach((a,i)=>{
+        const p=P(a);
+        if(ok){
+          const r=(id==='betel'||id==='rigel' ? 4.2 : 3)*v.k, tw=1+0.12*Math.sin(s*3+p.x);
+          const gg=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r*4.5*tw); gg.addColorStop(0,'rgba('+CONST_COL[id]+',0.75)'); gg.addColorStop(1,'rgba('+CONST_COL[id]+',0)');
+          c.fillStyle=gg; c.beginPath(); c.arc(p.x,p.y,r*4.5*tw,0,Math.PI*2); c.fill();
+          c.fillStyle='rgb('+CONST_COL[id]+')'; c.beginPath(); c.arc(p.x,p.y,r,0,Math.PI*2); c.fill();
+        }else if(i===0 || id!=='belt') unknown(c, p.x, p.y, 7);
+        if(i===0 || ok) hits.push({ kind:'const', id, x:p.x, y:p.y, r:14*v.k });
+      });
+    }
+    c.fillStyle=done ? '#ffd98a' : '#9aa8b0'; c.font=Math.round(13*v.k)+'px "Special Elite", monospace'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(done ? 'ORION IS COMPLETE!' : constFound()+' / 6 STARS FOUND', v.vw/2, v.bottom-26*v.k);
+  }
+  function openConstStar(id){
+    const o=ORI_STARS.find(x=>x.id===id), wrap=el('div','pb-card'), cv=document.createElement('canvas'), d=Math.min(window.devicePixelRatio||1,2);
+    cv.style.width=cv.style.height='120px'; cv.width=cv.height=120*d;
+    let on=true; const paint=now=>{ if(!on) return; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,120,120);
+      const col=CONST_COL[id], tw=1+0.1*Math.sin(now/300), g=c.createRadialGradient(60,60,0,60,60,44*tw); g.addColorStop(0,'rgba('+col+',0.9)'); g.addColorStop(0.3,'rgba('+col+',0.35)'); g.addColorStop(1,'rgba('+col+',0)');
+      c.fillStyle=g; c.beginPath(); c.arc(60,60,44*tw,0,Math.PI*2); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(60,60,8,0,Math.PI*2); c.fill(); requestAnimationFrame(paint); };
+    requestAnimationFrame(paint);
+    const facts=el('div','pb-facts'); for(const f of o.facts) facts.appendChild(el('p','',f));
+    wrap.append(cv, el('div','pb-name',o.name.toUpperCase()), el('div','pb-type',o.type), facts, el('div','pb-size', constFound()+' / 6 STARS OF ORION'));
+    JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
+  }
   // 모은 별을 게임에서 쏘면 (판마다 1번, 판 오른쪽 아래 별 버튼) — 2026-12-10
   const POWER={ crab:'Power shot in games: explodes and shrinks every planet near it. Once a game.',
     acen:'Power shot in games: splits into two stars that each shrink a planet. Once a game.',
@@ -280,7 +333,8 @@
     { id:'solar', name:'SOLAR SYSTEM' },
     { id:'hangar', name:'HANGAR', about:'Your ship and the spacecraft you have met. Tap your ship to upgrade it or send it on a trip.' },
     { id:'trappist', name:'OTHER STARS', about:'TRAPPIST-1: a real star with seven planets, about 40 light-years away. Send your ship there to find them.' },
-    { id:'orion', name:'ORION NEBULA', about:'A cloud where new stars are born, about 1,300 light-years away. Find its stars with your telescope and your ship.' }
+    { id:'orion', name:'ORION NEBULA', about:'A cloud where new stars are born, about 1,300 light-years away. Find its stars with your telescope and your ship.' },
+    { id:'constel', name:'ORION CONSTELLATION', about:'Orion, the hunter: one of the easiest star patterns to find in the night sky. Find its stars to join the lines.' }
   ];
 
   // ───────── 키우기 규칙 ─────────
@@ -290,10 +344,10 @@
   const STEP = [80,160,300,500,800,1200,1700,2400,3300];
   const EXO_STEP = [120,240,450,750], SMALL_STEP = [150,300];
   // 망원경: LV = 1 + 찾은 왜소행성 수. LV을 올리면 다음 왜소행성을 찾음
-  const SCOPE_COST = [200,300,400,500,600,1500,2000,2500,3000];
-  const scopeLv=()=>1+FAR.filter(f=>found(f.id)).length+ORION.filter(o=>o.how==='scope' && found(o.id)).length;
+  const SCOPE_COST = [200,300,400,500,600,1500,2000,2500,3000,3500,4000,4500];
+  const scopeLv=()=>1+FAR.filter(f=>found(f.id)).length+ORION.filter(o=>o.how==='scope' && found(o.id)).length+ORI_STARS.filter(o=>found(o.id)).length;
   // 망원경으로 다음에 찾을 것: 왜소행성 다음, 오리온 성운이 열리면 오리온의 별들
-  const scopeNext=()=>FAR.find(f=>!found(f.id)) || (worldOpen('orion') ? ORION.find(o=>o.how==='scope' && !found(o.id)) : null);
+  const scopeNext=()=>FAR.find(f=>!found(f.id)) || (worldOpen('orion') ? ORION.find(o=>o.how==='scope' && !found(o.id)) || ORI_STARS.find(o=>!found(o.id)) : null);
   // 게임에서 만나기 어려운 큰 행성은 별가루로도 찾을 수 있음 (막다른 길 방지)
   const FIND_PLANET = [0,40,60,80,0,150,200,250,300,400];
   let api = null;
@@ -340,7 +394,7 @@
     if(id==='solar') return true;
     if(id==='hangar') return shipsMet()>0;
     if(id==='trappist') return api.ownedCount()>=api.PLANETS.length || EXO.some(e=>found(e.id)) || STARS.some(x=>lv[x.id]);
-    if(id==='orion') return EXO.every(e=>found(e.id)) || ORION.some(o=>found(o.id));
+    if(id==='orion' || id==='constel') return EXO.every(e=>found(e.id)) || ORION.some(o=>found(o.id));
     return false;
   }
   let pages=[WORLDS[0]];   // 지금 열린 페이지들 (MY SPACE를 열 때·위쪽 글을 고칠 때 다시 셈)
@@ -693,6 +747,7 @@
       else if(id==='hangar') drawHangar(c, s, hits);
       else if(id==='trappist') drawTrappist(c, s, true, hits);
       else if(id==='orion') drawOrion(c, s, hits);
+      else if(id==='constel') drawConst(c, s, hits);
       c.restore();
       if(i===page) v.hits=hits;
     }
@@ -784,7 +839,7 @@
     const planet = /^p\d$/.test(id) ? +id[1] : -1;
     // 태양계 행성은 망원경으로 못 찾음: 모은 점수 합계로만 생김
     const orionTrip = ORION.some(o=>o.id===id && o.how==='trip');
-    const far = FAR.some(f=>f.id===id) || ORION.some(o=>o.id===id && o.how==='scope'), next = scopeNext(), price = far && next ? SCOPE_COST[scopeLv()-1] : 0;
+    const far = FAR.some(f=>f.id===id) || ORION.some(o=>o.id===id && o.how==='scope') || ORI_STARS.some(o=>o.id===id), next = scopeNext(), price = far && next ? SCOPE_COST[scopeLv()-1] : 0;
     if(orionTrip) wrap.appendChild(el('div','pb-fact', 'Deep inside the nebula. Send your ship (LV 10) on a trip to ORION to find it. Each trip finds one.'));
     let close=()=>{};
     if(planet>=0){
@@ -797,7 +852,7 @@
       // 어느 ?를 눌러도 망원경은 가까운 것부터 차례로 찾음
       wrap.appendChild(el('div','pb-fact', 'Something is out there, far away. Upgrade your telescope to find it.'));
       const box=el('div','sp-grow'), b=el('button','sp-buy','TELESCOPE LV '+(scopeLv()+1)+'  ✦ '+price); b.type='button'; b.disabled=dust<price;
-      b.addEventListener('click', ()=>{ const n=scopeNext(); if(!n || !spend(price)) return; lv[n.id]=1; store(K.lv, lv); api.sound(880,0.25,'sine',0.16); renderTop(); close(); if(ORION.includes(n)) openOrion(n.id); else openBody(n.id); });
+      b.addEventListener('click', ()=>{ const n=scopeNext(); if(!n || !spend(price)) return; lv[n.id]=1; store(K.lv, lv); api.sound(880,0.25,'sine',0.16); renderTop(); close(); if(ORION.includes(n)) openOrion(n.id); else if(ORI_STARS.includes(n)) openConstStar(n.id); else openBody(n.id); });
       box.append(el('div','',"Telescope LV "+scopeLv()+". Next find: "+next.name), b, el('div','sp-have', dust<price ? 'You have ✦ '+dust+'. Play to collect '+(price-dust)+' more.' : 'You have ✦ '+dust));
       wrap.appendChild(box);
     }
@@ -832,7 +887,11 @@
         how:()=>'Any ship trip might find one. Long trips find them more often.' },
       { title:'ORION NEBULA', items:ORION.map(o=>{ const ok=found(o.id); return { id:o.id, name:o.name, type:o.type, facts:ok ? o.facts : [], ok,
         paint:(cv,css)=>{ const d=Math.min(window.devicePixelRatio||1,2); cv.width=cv.height=css*d; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); if(!ok){ api.lockedIcon(cv, css); return ()=>{}; } drawOrionThing(c, o.id, css/2, css/2, css/50, 1); return ()=>{}; } }; }),
-        how:id=>ORION.find(o=>o.id===id).how==='scope' ? 'Opens after all of TRAPPIST-1. Then upgrade your telescope to find it.' : 'Opens after all of TRAPPIST-1. Then send your ship (LV 10) on a trip to ORION.' }
+        how:id=>ORION.find(o=>o.id===id).how==='scope' ? 'Opens after all of TRAPPIST-1. Then upgrade your telescope to find it.' : 'Opens after all of TRAPPIST-1. Then send your ship (LV 10) on a trip to ORION.' },
+      { title:'ORION (STARS)', items:ORI_STARS.map(o=>{ const ok=found(o.id); return { id:o.id, name:o.name, type:o.type, facts:ok ? o.facts : [], ok,
+        paint:(cv,css)=>{ const d=Math.min(window.devicePixelRatio||1,2); cv.width=cv.height=css*d; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); if(!ok){ api.lockedIcon(cv, css); return ()=>{}; }
+          const col=CONST_COL[o.id], g=c.createRadialGradient(css/2,css/2,0,css/2,css/2,css*0.4); g.addColorStop(0,'rgba('+col+',0.9)'); g.addColorStop(1,'rgba('+col+',0)'); c.fillStyle=g; c.beginPath(); c.arc(css/2,css/2,css*0.4,0,Math.PI*2); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(css/2,css/2,css*0.07,0,Math.PI*2); c.fill(); return ()=>{}; } }; }),
+        how:()=>'Opens after all of TRAPPIST-1. Then upgrade your telescope to find it.' }
     ];
   }
   // 게임 중 처음 잡았을 때 보여 주는 카드
@@ -883,6 +942,7 @@
       JPI.modal('???', wrap);
     }
     else if(best.kind==='orion'){ if(found(best.id)) openOrion(best.id); else openUnknown(best.id); }
+    else if(best.kind==='const'){ if(!found(best.id)) openUnknown(best.id); else if(ORI_STARS.some(o=>o.id===best.id)) openConstStar(best.id); else openOrion(best.id); }
     else if(best.kind==='star'){
       if(lv[best.id]) openStar(best.id);
       else{
@@ -938,7 +998,7 @@
     moonCols:t=>(MOONS['p'+t]||[]).slice(0, Math.max(0, levelOf('p'+t)-1)).map(m=>m[1]),
     earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
-    stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
+    stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound(), constel:constFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }
   };

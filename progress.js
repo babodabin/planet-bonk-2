@@ -147,7 +147,8 @@
     { id:'ship10', text:'Upgrade your ship to LV 10', get:x=>x.shipLv, n:10, r:60 },
     { id:'all10', text:'Bring all 10 planets to MY SPACE', get:x=>x.owned, n:10, r:100 },
     { id:'orion', text:'Find everything in the Orion Nebula', get:x=>x.orion, n:6, r:150 },
-    { id:'combo', text:'Make 50 combos', get:x=>x.n.combo, n:50, r:60 }
+    { id:'combo', text:'Make 50 combos', get:x=>x.n.combo, n:50, r:60 },
+    { id:'constel', text:'Complete the Orion constellation', get:x=>x.constel||0, n:6, r:200 }
   ];
   let tst=null, tdirty=false, tlook=()=>({});
   function tstate(){
