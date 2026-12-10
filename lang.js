@@ -244,6 +244,7 @@
     'TWINKLING STARS':'반짝이는 별', 'SHOOTING STARS':'별똥별', 'BLACK HOLE':'블랙홀',
     'The background of your games. Grow MY SKY with Stardust to open more backgrounds and decorations.':'게임 배경이에요. 별가루로 내 하늘을 키우면 배경과 꾸미기가 더 열려요.',
     'MY EARTH':'내 지구',
+    'ECLIPSE!  MORE STARDUST':'일식!  반짝이가 더 많이',
     "SPACE QUIZ":"우주 퀴즈",
     "Which one is this? ✦ 10 for a right answer.":"어느 것일까요? 맞히면 ✦ 10.",
     "RIGHT!  ✦ 10":"정답!  ✦ 10",

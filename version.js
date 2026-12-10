@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.38';
+var APP_VERSION = '1.39';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-10', '1.39', 'New: ECLIPSE! Once in a while the Moon passes in front of the Sun. For 12 seconds the sky gets dark and Stardust sparkles keep appearing.', '새로 생김: 일식! 가끔 달이 태양 앞을 지나가요. 12초 동안 하늘이 어두워지고 별가루 반짝이가 계속 생겨요.'],
   ['2026-12-10', '1.38', 'New: SPACE QUIZ in DAILY GOALS. Three questions a day from the facts of planets you found: guess which planet it is. ✦ 10 for each right answer.', '새로 생김: 오늘의 목표(DAILY) 창에 우주 퀴즈. 내가 찾은 행성의 사실로 하루 3문제: 어느 행성인지 맞혀요. 맞히면 한 문제에 ✦ 10.'],
   ['2026-12-10', '1.37', 'New: TODAY’S GAME. Once a day everyone gets the same start. Find it in DAILY GOALS: one try a day, and your score is kept until tomorrow.', '새로 생김: 오늘의 판. 하루 한 번, 모두가 똑같은 시작으로 해요. DAILY(오늘의 목표) 창에 있어요: 하루에 한 번만 할 수 있고, 점수는 내일까지 남아요.'],
   ['2026-12-10', '1.36', 'New: COMBO! When one shot leads to two or more bonks, you get COMBO ×2, ×3… with extra points and Stardust. New trophy: make 50 combos.', '새로 생김: 콤보! 한 번 쏴서 박치기가 두 번 이상 이어지면 콤보 ×2, ×3…이 되고 점수와 별가루를 더 받아요. 새 트로피: 콤보 50번 하기.'],

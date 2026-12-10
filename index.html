@@ -1156,6 +1156,10 @@ if('serviceWorker' in navigator){
   //  - 몇 번 쏠 때마다 하나씩 생김 (판 위에 최대 3개)
   //  - 우주 쓰레기·우주돌을 부수면 그 자리에 떨어짐
   let dusts=[], dustIn=3, pops=[];
+  // 일식 (2026-12-10): 아주 가끔(판마다 많아야 1번) 달이 태양 앞을 지나감. 12초 동안 하늘이 어두워지고 반짝이가 계속 생김(최대 6개)
+  //  행성은 어두워지지 않음(배경만). 쏜 횟수로 오며, 나갔다 와도 그대로
+  const ECL_T=720;
+  let ecl=null, eclIn=30+Math.floor(Math.random()*50);
   // 반짝이 별가루는 시간이 지나면 사라짐: 보통 5초, 무지개 반짝이 7초. 마지막 1.5초는 깜빡임
   //  (전에는 쏜 횟수(8번)로만 사라져서, 쏘지 않고 기다리면 계속 남았음. 8초도 느리다고 해서 5초로 — 형 2026-12-08)
   const DUST_LIFE=8, DUST_R=9, DUST_TIME=300, SHARD_TIME=420;
@@ -1164,8 +1168,8 @@ if('serviceWorker' in navigator){
   function addDust(x, y, v, vx, vy){
     dusts.push({ x:Math.max(14,Math.min(W-14,x)), y:Math.max(14,Math.min(H*0.85,y)), vx:vx||0, vy:vy||0, v, age:0, t:rand()*6 });
   }
-  function spawnDust(){
-    if(dusts.length>=3) return;
+  function spawnDust(max){
+    if(dusts.length>=(max||3)) return;
     for(let n=0;n<20;n++){
       const x=30+rand()*(W-60), y=H*(0.2+rand()*0.55);
       if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+DUST_R+6) || dusts.some(d=>Math.hypot(d.x-x,d.y-y)<60)) continue;
@@ -1205,6 +1209,7 @@ if('serviceWorker' in navigator){
   function resetEvents(){
     levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null; toastQ=[];
     junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[];
+    ecl=null; eclIn=30+Math.floor(rand()*50);
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
   function restoreJunk(list){
@@ -1213,7 +1218,7 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0 })) }; }
+  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, ecl, eclIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0 })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
@@ -1223,7 +1228,8 @@ if('serviceWorker' in navigator){
     if(Array.isArray(e.roids)) roids=e.roids.slice(0,6).filter(k=>obj(k,['x','y','vx','vy','r','hp','a'])).map(k=>({x:k.x,y:k.y,vx:k.vx,vy:k.vy,r:Math.min(24,k.r),hp:k.hp,a:k.a}));
     if(Array.isArray(e.holes)) holes=e.holes.slice(0,3).filter(z=>obj(z,['x','y','t','life'])).map(z=>({x:z.x,y:z.y,t:z.t,life:Math.min(9e4,z.life),hp:typeof z.hp==='number' ? Math.max(0,Math.min(HOLE_HP,Math.round(z.hp))) : HOLE_HP}));
     if(obj(e.flare,['t'])) flare={ t:e.flare.t };
-    dustIn=n(e.dustIn,dustIn,99);
+    dustIn=n(e.dustIn,dustIn,99); eclIn=n(e.eclIn,eclIn,1e4);
+    ecl=obj(e.ecl,['t']) ? { t:Math.max(0,Math.min(ECL_T,Math.round(e.ecl.t))) } : null;
     if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), age:Math.max(0,Math.min(SHARD_TIME,Math.round(Number(d.age)||0))), t:0, shard:d.sh===1 }));
     if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.isShip(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
@@ -1292,6 +1298,7 @@ if('serviceWorker' in navigator){
     return true;
   }
   function onShot(firedId){
+    if(!ecl && level>=2 && --eclIn<=0){ ecl={ t:0 }; eclIn=1e4; say({ text:'ECLIPSE!  MORE STARDUST', color:'#ffd98a', life:1.6 }); sound(220,0.6,'sine',0.12); }
     if(--dustIn<=0){ spawnDust(); dustIn=5+Math.floor(rand()*3); }
     if(--dropIn<=0) dropIn=dropOne() ? Math.max(3, 5-Math.floor((level-1)/4)) : 1;
     if(!flyer && flyersThisLevel<3 && --flyerIn<=0){ spawnFlyer(); flyerIn=6+Math.floor(rand()*5); }
@@ -1358,6 +1365,7 @@ if('serviceWorker' in navigator){
   }
   function eventStep(){
     dustStep();
+    if(ecl){ ecl.t++; if(ecl.t%45===20) spawnDust(6); if(ecl.t>=ECL_T) ecl=null; }
     // 쏜 내 지구·센 별: 느려지지 않고 같은 빠르기로 날아가다(벽·천장에 튕김) 맞히면 힘을 씀. 5초가 지나면 사라짐 (판에 쌓이지 않음)
     //  (무거운 별이 쌓인 곳까지 못 가고 느려져 사라지던 것 고침, 2026-12-10)
     for(const b of balls) if(b.earth && !b.dead){
@@ -2308,6 +2316,19 @@ if('serviceWorker' in navigator){
     }
     ctx.restore();
   }
+  // 일식 그림: 오른쪽 아래 하늘의 작은 태양 앞을 달이 지나감. 가운데를 지날 때 하늘이 가장 어두움 (배경만 어둡게, 행성은 그 위에 그림)
+  function drawEclipse(){
+    if(!ecl || document.body.classList.contains('on-menu')) return;
+    const p=ecl.t/ECL_T, sx=W*0.8, sy=H*0.68, R=17, mx=sx+(p*2-1)*R*2.6;
+    const cover=Math.max(0, 1-Math.abs(mx-sx)/(2*R)), fade=Math.min(1, ecl.t/90, (ECL_T-ecl.t)/90);
+    ctx.save();
+    ctx.globalAlpha=0.5*cover*fade; ctx.fillStyle='#000008'; ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=fade;
+    if(cover>0.85){ const g=ctx.createRadialGradient(sx,sy,R*0.9,sx,sy,R*2.4); g.addColorStop(0,'rgba(255,240,210,'+(0.55*(cover-0.85)/0.15).toFixed(2)+')'); g.addColorStop(1,'rgba(255,240,210,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(sx,sy,R*2.4,0,Math.PI*2); ctx.fill(); }
+    ctx.fillStyle='#ffcf5a'; ctx.beginPath(); ctx.arc(sx,sy,R,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#07070c'; ctx.beginPath(); ctx.arc(mx,sy,R*1.02,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
   function drawDusts(){
     if(!dusts.length) return;
     ctx.save();
@@ -2443,7 +2464,7 @@ if('serviceWorker' in navigator){
     const now=t === undefined ? performance.now() : t;
     if(frameDue(now) && !resting()){
       watchSpeed(now);
-      drawBackground(); drawSkyDeco();
+      drawBackground(); drawSkyDeco(); drawEclipse();
       // 메뉴 화면이 떠 있을 때는 뒤에 비치는 숫자(LEVEL 등)를 그리지 않음
       if(overlay.classList.contains('hidden')) drawHUD();
       // 첫 박치기 때는 잠깐 느리게
