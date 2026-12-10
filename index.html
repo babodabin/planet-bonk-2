@@ -633,7 +633,17 @@ if('serviceWorker' in navigator){
     t=(t+Math.imul(t^(t>>>7), 61|t))^t;
     return ((t^(t>>>14))>>>0)/4294967296;
   }
-  function newSeed(){ gameSeed=Date.now()%1e9; rngState=gameSeed; }
+  // 오늘의 판: 하루 한 번 모두 같은 시작 — 날짜로 만든 판 번호 (2026-12-10)
+  let nextSeed=null, pendingToday=false, todayMode=false;
+  function newSeed(){ gameSeed=nextSeed!=null ? nextSeed : Date.now()%1e9; nextSeed=null; rngState=gameSeed; }
+  function todaySeed(){ const k='pb-today-'+PBDaily.day(); let h=2166136261; for(let i=0;i<k.length;i++){ h^=k.charCodeAt(i); h=Math.imul(h,16777619); } return 1+((h>>>0)%999999999); }
+  function todayInfo(){ let v=null; try{ v=JSON.parse(localStorage.getItem('pb2-today')); }catch(e){} return v && v.day===PBDaily.day() ? v : { day:PBDaily.day(), best:0, played:false }; }
+  function startToday(){
+    const t=todayInfo(); if(t.played) return;
+    t.played=true; try{ localStorage.setItem('pb2-today', JSON.stringify(t)); }catch(e){}
+    clearProgress(); pendingToday=true; nextSeed=todaySeed();
+    beginGame(true);
+  }
   // 난이도: 레벨 1은 6번, 그다음부터 2번씩 더
   // 레벨마다 작게 만들어야 하는 횟수. LEVEL 7부터는 더 늘어나서 태양(LEVEL 13)까지 오래 걸림
   //  (2026-12-08 형: 레벨이 빨리 올라 태양이 금방 나옴 → 보통 실력 시험에서 태양까지 가는 판 60% → 25%)
@@ -759,7 +769,7 @@ if('serviceWorker' in navigator){
       // 소수점은 3자리까지만 (저장 크기를 줄여 폰이 더 빨리·자주 디스크에 씀)
       const r3=v=>Math.round(v*1000)/1000;
       const slim=balls.filter(b=>!b.earth).map(b=>({ id:b.id, x:r3(b.x), y:r3(b.y), vx:r3(b.vx), vy:r3(b.vy), tier:b.tier, r:r3(b.r), armed:b.armed, dead:b.dead, vis:b.vis?1:0 }));
-      const data={ sv:SAVE_VERSION, seed:gameSeed, rs:rngState, balls:slim, level, popped, until, queue, qv:qv.map(v=>v?1:0), ballSeq, record, fw:W, fh:H, gd:gameDust, sh:shields, sg:shipsThisGame, el:earthLeft, sl:spLeft, jk:junk, ev:saveEvents() };
+      const data={ sv:SAVE_VERSION, seed:gameSeed, rs:rngState, balls:slim, level, popped, until, queue, qv:qv.map(v=>v?1:0), ballSeq, record, fw:W, fh:H, gd:gameDust, sh:shields, sg:shipsThisGame, el:earthLeft, sl:spLeft, td:todayMode?1:0, jk:junk, ev:saveEvents() };
       // 바로 앞 저장본을 남겨 둠 (새 저장이 깨지면 그걸로 되찾음)
       // 앞 저장본은 다섯 번에 한 번만 남김 (매번 두 벌씩 쓰면 저장이 느려짐)
       if(++saveCount%5===1){ const old=localStorage.getItem(SAVE_KEY); if(old && validSave(parseSave(old))) localStorage.setItem(SAVE_KEY+'-prev', old); }
@@ -815,6 +825,7 @@ if('serviceWorker' in navigator){
     }
     pairCooldown.clear(); running=true;
     gameSeed=Number(d.seed)||0; if(!gameSeed) newSeed();
+    todayMode=d.td===1;
     resetEvents(); restoreJunk(d.jk); restoreEvents(d.ev); gameDust=d.gd||0;
     // 난수 상태는 맨 마지막에 되돌림 (resetEvents가 난수를 써서 순서가 달라지지 않게)
     if(d.rs) rngState=Number(d.rs)|0; dailyWon=0; shipsThisGame=d.sg||0;
@@ -831,6 +842,7 @@ if('serviceWorker' in navigator){
     balls=[]; particles=[]; pairCooldown.clear();
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
     level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
+    todayMode=pendingToday; pendingToday=false;
     earthLeft=earthMax(); earthArmed=false; spLeft=freshStars(); spArmed=null; renderEarthBtn();
     queue=[]; qv=[]; refillQueue();
     running=true;
@@ -1629,6 +1641,7 @@ if('serviceWorker' in navigator){
       +'<div class="go-sub">SCORE · LEVEL '+level+'</div>'
       +(gameDust>0 ? '<div class="go-sub" style="color:#ffd98a">✦ '+gameDust+' STARDUST</div>' : '')
       +(dailyWon>0 ? '<div class="go-sub" style="color:#9fe0a6">DAILY GOAL ✦ '+dailyWon+'</div>' : '')
+      +(todayMode ? '<div class="go-sub" style="color:#9fe0ff">TODAY\'S GAME · BEST TODAY '+todayBest(popped)+'</div>' : '')
       +(lastLoss ? '<div class="go-why">'+(lastLoss.why==='junk' ? PLANETS[lastLoss.b.tier].name.toUpperCase()+' WAS STUCK ON SPACE JUNK' : PLANETS[lastLoss.b.tier].name.toUpperCase()+' STAYED PAST THE DASHED LINE')+'<br><span>'+(lastLoss.why==='junk' ? 'Tip: break junk with hard hits. Saturn and bigger break it too.' : 'Tip: shrink the planets closest to the line first.')+'</span></div>' : '')
       +(popped>prevBest && popped>0 ? '<div class="go-best">NEW BEST!</div>' : '<div class="go-sub">BEST '+record+'</div>')
       +(ownedThisGame.length ? '<div class="go-sub go-own">NEW IN MY SPACE'+(ownedThisGame.length>1 ? ' ('+ownedThisGame.length+')' : '')+'<br><span>'+ownedThisGame.map(t=>PLANETS[t].name.toUpperCase()).join(', ')+'</span></div>' : '');
@@ -1816,7 +1829,7 @@ if('serviceWorker' in navigator){
     ctx.save();
     // 판번호 (문제 생긴 판을 알려줄 때 쓰는 번호)
     ctx.globalAlpha=0.3; ctx.fillStyle='#8a9090'; ctx.font='11px "Special Elite", monospace'; ctx.textAlign='left'; ctx.textBaseline='top';
-    ctx.fillText('GAME #'+gameSeed, 8, 8);
+    ctx.fillText((todayMode ? "TODAY'S GAME #" : 'GAME #')+gameSeed, 8, 8);
     ctx.globalAlpha=0.42;
     ctx.fillStyle='#5e6363';
     ctx.textAlign='center';
@@ -2840,7 +2853,8 @@ if('serviceWorker' in navigator){
   document.getElementById('guide-btn').addEventListener('click', ()=>PBSpace.open());
   document.getElementById('space-now').addEventListener('click', ()=>PBSpace.open());
   document.getElementById('daily-btn').addEventListener('click', ()=>PBDaily.open());
-  PBDaily.init(n=>{ PBSpace.earn(n); PBSpace.save(); });
+  PBDaily.init(n=>{ PBSpace.earn(n); PBSpace.save(); }, { info:todayInfo, start:startToday });
+  function todayBest(score){ const t=todayInfo(); t.best=Math.max(t.best, score); t.played=true; try{ localStorage.setItem('pb2-today', JSON.stringify(t)); }catch(e){} return t.best; }
   // 트로피가 보는 상태: 최고 점수 · 최고 레벨 · 우주선 · MY SPACE 행성 · 우주선 LV
   PBTrophy.init(()=>Object.assign({
     best:Math.max(record, popped||0),

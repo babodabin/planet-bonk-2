@@ -27,7 +27,7 @@
     return 'Reach LEVEL '+g.n;
   }
   const int=v=>Number.isFinite(v) && v>0 ? Math.floor(v) : 0;
-  let st=null, dirty=false, earn=()=>{};
+  let st=null, dirty=false, earn=()=>{}, todayApi=null;
   // 새 행성 모습 알림: 오늘의 목표 3개를 다 하거나 트로피를 받으면 모습 하나 (게임 화면·메뉴에서 꺼내 보여 줌)
   const lookNews=[];
   function giveLook(){ const L=window.PBSpace && PBSpace.addLook ? PBSpace.addLook() : null; if(L) lookNews.push(L); }
@@ -82,7 +82,16 @@
     const bonus=ALL_BONUS+Math.min(5, s.last===s.day ? streak : streak+1)*10;
     wrap.appendChild(el('div','dy-note', s.bonus ? 'All done! New goals tomorrow.' : 'Finish all 3 for a bonus of ✦ '+bonus+'.'));
     if(streak>0) wrap.appendChild(el('div','dy-streak', streak+(streak===1?' DAY':' DAYS IN A ROW')));
-    JPI.modal('DAILY GOALS', wrap);
+    // 오늘의 판 (2026-12-10): 하루 한 번, 모두 같은 시작
+    let close=()=>{};
+    if(todayApi){
+      const t=todayApi.info(), box=el('div','dy-row'), top=el('div','dy-top');
+      top.append(el('span','',"TODAY'S GAME"), el('b','', t.played ? 'DONE' : 'ONCE A DAY'));
+      box.append(top, el('div','dy-num', t.played ? 'Your score today: '+t.best+'. A new start comes tomorrow.' : 'Everyone gets the same start today. One try a day.'));
+      if(!t.played){ const b=el('button','sp-buy',"PLAY TODAY'S GAME"); b.type='button'; b.id='today-btn'; b.style.marginTop='8px'; b.addEventListener('click', ()=>{ close(); todayApi.start(); }); box.appendChild(b); }
+      wrap.appendChild(box);
+    }
+    close=JPI.modal('DAILY GOALS', wrap);
   }
 
   // ───────── 트로피(업적): 한 번 깨면 끝. 받을 때 별가루 ─────────
@@ -164,6 +173,7 @@
     'pb2-ship':v=>PBShip.valid(v),
     'pb2-trophy':v=>v && typeof v==='object' && map(v.n, x=>isInt(x,1e7)) && Array.isArray(v.done) && v.done.length<=50 && v.done.every(x=>typeof x==='string' && x.length<12),
     'pb2-sky':v=>v && typeof v==='object' && isInt(v.lv,10) && isInt(v.bg,10) && Array.isArray(v.deco) && v.deco.length<=10 && v.deco.every(x=>typeof x==='string' && x.length<10),
+    'pb2-today':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.best,1e6) && typeof v.played==='boolean',
     'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
     'pb2-daily':v=>v && /^\d{4}-\d\d-\d\d$/.test(v.day) && /^(\d{4}-\d\d-\d\d)?$/.test(v.last||'') && isInt(v.streak,100000) && Array.isArray(v.p) && v.p.length===3 && v.p.every(x=>isInt(x,1e6)) && Array.isArray(v.done) && v.done.length===3,
     'pb2-save':v=>v && Array.isArray(v.balls) && v.balls.length<=200 && v.balls.every(b=>b && isInt(b.tier,9) && coord(b.x) && coord(b.y) && coord(b.vx) && coord(b.vy) && isInt(b.id,1e9))
@@ -244,7 +254,7 @@
     JPI.modal('BACKUP', wrap);
   }
 
-  window.PBDaily = { on, save, label, open, init(fn){ earn=fn; state(); } };
+  window.PBDaily = { on, save, label, open, day:()=>state().day, init(fn, today){ earn=fn; todayApi=today||null; state(); } };
   window.PBTrophy = { add:tadd, check:tcheck, open:topen, count:()=>tstate().done.length, total:TROPHIES.length, init(look){ tlook=look; } };
   window.PBBackup = { open:openBackup, makeCode, readCode };
 })();
