@@ -92,7 +92,7 @@
   const TROPHIES=[
     { id:'lv5',  text:'Reach LEVEL 5',  get:x=>x.bestLevel, n:5,  r:20 },
     { id:'lv9',  text:'Reach LEVEL 9',  get:x=>x.bestLevel, n:9,  r:40 },
-    { id:'lv13', text:'Reach LEVEL 13, where the Sun joins', get:x=>x.bestLevel, n:13, r:100 },
+    { id:'lv13', text:'Reach LEVEL 15, where the Sun joins', get:x=>x.bestLevel, n:15, r:100 },   // (2026-12-10) 태양 레벨 15로
     { id:'sc100', text:'Score 100 in one game', get:x=>x.best, n:100, r:30 },
     { id:'sc250', text:'Score 250 in one game', get:x=>x.best, n:250, r:80 },
     { id:'b100', text:'Bonk 100 planets', get:x=>x.n.bonk, n:100, r:30 },

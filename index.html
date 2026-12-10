@@ -630,7 +630,7 @@ if('serviceWorker' in navigator){
   // 작은 행성은 빨리, 큰 행성은 천천히 위로 돌아감 (2026-12-07 형 요청으로 차이를 더 키움)
   function pullOf(tier){ return 0.018/Math.pow(PLANETS[tier].size, PULL_K); }
   // 가장 작은 달부터 시작. 작은 행성은 금방, 큰 행성일수록 훨씬 늦게 나옴
-  const UNLOCK=[1,2,3,5,6,7,8,9,11,13];
+  const UNLOCK=[1,2,3,5,6,7,8,9,11,15];   // (2026-12-10) 태양은 레벨 15부터 (전에는 13 — 형: 태양이 너무 일찍 나옴)
   function maxTier(){ let t=0; while(t+1<UNLOCK.length && UNLOCK[t+1]<=level) t++; return t; }
   // 다음(NEXT)에 나오는 행성의 비율: 중간 크기(지구·해왕성·천왕성)가 가장 자주, 큰 행성은 드물게, 태양은 아주 드물게 (판마다 1% 남짓)
   //  (2026-12-08 형: 태양이 너무 자주 나옴 → 큰 행성 대신 중간 크기와 저절로 생기는 행성으로 어려움을 만듦)
@@ -1054,7 +1054,7 @@ if('serviceWorker' in navigator){
   // 우주 쓰레기: 최대 3개, 3레벨마다 1개씩 (레벨 3·6·9). 예전(최대 7개, 3번 맞혀야 부서짐)은 쓰레기만 신경 쓰느라
   //  같은 행성끼리 박치기하는 재미를 못 느낀다는 형 의견으로 줄임 (2026-12-08)
   function junkMax(){ return level<3 ? 0 : Math.min(3, 1+Math.floor((level-3)/3)); }
-  function roidMax(lv=level){ return lv<5 ? 0 : Math.min(4, 1+Math.floor((lv-5)/3)); }
+  function roidMax(lv=level){ return lv<7 ? 0 : Math.min(4, 1+Math.floor((lv-7)/3)); }   // (2026-12-10) 우주돌은 레벨 7부터 (전에는 5)
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
     levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null; toastQ=[];
@@ -1090,7 +1090,8 @@ if('serviceWorker' in navigator){
     const r=radiusOf(b.tier);
     sparks(b.x, H-4, PLANETS[b.tier].color, 10, 2);
     const free=(x,y)=>balls.every(o=>o===b || o.dead || Math.hypot(o.x-x,o.y-y)>o.r+r+4) && junk.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r+4);
-    let x=Math.max(r, Math.min(W-r, b.x)), y=H*0.78, ok=free(x,y);
+    let x=Math.max(r, Math.min(W-r, b.x)), y=H*0.78, ok=free(x,y) && settles(b.tier, x, y);
+    for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.7+0.1*rand()); ok=free(x,y) && settles(b.tier, x, y); }
     for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.7+0.1*rand()); ok=free(x,y); }
     for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=r; ok=free(x,y); }
     b.x=x; b.y=y; b.vx=0; b.vy=0; b.r=r*0.25; b.g=0; b.armed=true; b.grace=600; b.still=0;
@@ -1110,6 +1111,26 @@ if('serviceWorker' in navigator){
   }
   // 판 가운데쯤에서 생겨나 중력으로 위로 떠오름 (전에는 맨 위에서 생김. 중력이 이 게임의 매력 — 형 2026-12-08)
   //  다른 것과 겹치지 않는 자리를 찾고, 없으면 맨 위에서 생김. 떠오르는 동안(grace)은 점선 판정에서 빼 줌
+  // 이 자리에서 생긴 행성이 떠올라 어디에 멈추는지 미리 계산 (떠오르기 규칙과 같게). 점선보다 위에 멈추면 true
+  function settles(t, x, y){
+    const b={ x, y, r:radiusOf(t), tier:t, dead:false };
+    const d=riseSpeed(t);
+    for(let i=0;i<1500;i++){
+      let tx=b.x, ty=Math.max(b.r, b.y-d);
+      if(b.y-ty<0.02) break;
+      const o=hitAt(b, tx, ty);
+      if(o){
+        if(junk.includes(o)) return false;        // 우주 쓰레기에 걸려 멈출 자리면 안 생김
+        const nx=o.x-b.x, ny=o.y-b.y, L=Math.hypot(nx,ny)||1;
+        let sx=-ny/L, sy=nx/L; if(sy>0){ sx=-sx; sy=-sy; }
+        if(sy>-0.1) break;
+        tx=Math.max(b.r, Math.min(W-b.r, b.x+sx*d)); ty=Math.max(b.r, b.y+sy*d);
+        if(Math.hypot(tx-b.x, ty-b.y)<0.02 || hitAt(b, tx, ty)) break;
+      }
+      b.x=tx; b.y=ty;
+    }
+    return b.y+b.r<=DEAD_Y()-6;
+  }
   function dropOne(){
     const t=dropTier(), r=radiusOf(t);
     let x=0, y=0, ok=false;
@@ -1117,7 +1138,8 @@ if('serviceWorker' in navigator){
       && junk.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r+4) && roids.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r+4) && holes.every(z=>Math.hypot(z.x-x,z.y-y)>r+40);
     // 생기는 곳: 판 아래쪽(발사대 조금 위)의 빈자리. 거기서 중력으로 떠올라 쌓인 행성 사이 빈자리로 감
     //  겹쳐서 생기지 않으니 저절로 작아지는 일이 없음. 빈자리가 없으면 이번엔 안 생김 (맨 위에서 갑자기 생기던 것 없앰, 형 2026-12-08)
-    for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.7+0.1*rand()); ok=free(x,y); }
+    //  떠올라 멈출 자리를 미리 계산해서, 점선 위에 제대로 자리 잡을 수 있을 때만 생김 (형 2026-12-09)
+    for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.7+0.1*rand()); ok=free(x,y) && settles(t, x, y); }
     if(!ok) return false;
     balls.push({ id:ballSeq++, x, y, vx:0, vy:0, tier:t, r:r*0.25, g:0, armed:true, dead:false, grace:600 });
     sparks(x, y, PLANETS[t].color, 10, 1.6); warn('drop','NEW PLANET — IT FLOATS UP','#9fc4ff'); sound(300,0.15,'sine',0.1);
@@ -1127,14 +1149,15 @@ if('serviceWorker' in navigator){
     if(--dustIn<=0){ spawnDust(); dustIn=5+Math.floor(rand()*3); }
     if(--dropIn<=0) dropIn=dropOne() ? Math.max(3, 5-Math.floor((level-1)/4)) : 1;
     if(!flyer && flyersThisLevel<3 && --flyerIn<=0){ spawnFlyer(); flyerIn=6+Math.floor(rand()*5); }
-    if(level>=5 && --roidIn<=0){ for(let i=roids.length;i<roidMax();i++) spawnRoid(); roidIn=Math.max(2, 5-Math.floor((level-5)/3)); }
+    if(level>=7 && --roidIn<=0){ for(let i=roids.length;i<roidMax();i++) spawnRoid(); roidIn=Math.max(2, 5-Math.floor((level-7)/3)); }
     if(level>=9 && !flare && --flareIn<=0){ flare={ t:0 }; flareIn=Math.max(4, 8-Math.floor((level-9)/2)); warn('flare','SOLAR FLARE!','#ffb45c'); sound(200,0.6,'sawtooth',0.1); }
   }
   function spawnJunk(){
     for(let n=0;n<30;n++){
       // 높이: 판 가운데보다 조금 위 띠 (점선보다 45 위까지) — 점선 근처에 생겨 행성이 걸리면 빨리 끝났음 (형 2026-12-08)
       // 천천히 옆으로 떠다님 (진짜 위성처럼). 행성이나 벽에 닿으면 방향만 바꿔서 쌓인 행성을 밀지 않음
-      const x=30+rand()*(W-60), y=150+rand()*(DEAD_Y()-195), r=10+rand()*4;
+      // (2026-12-09) 쌓인 행성을 방해하지 않게 점선 근처 가운데(점선 70 위 ~ 30 아래)로 옮김. 쌓인 행성과 겹치는 자리는 건너뜀
+      const x=30+rand()*(W-60), y=DEAD_Y()-70+rand()*100, r=10+rand()*4;
       if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+r+8) || junk.some(k=>Math.hypot(k.x-x,k.y-y)<52)) continue;
       junk.push({ x, y, r, hp:2, a:rand()*6, g:0, vx:(rand()<0.5?-1:1)*(0.25+rand()*0.2) });
       return true;
@@ -1142,8 +1165,9 @@ if('serviceWorker' in navigator){
     return false;
   }
   function spawnRoid(){
-    const dir=rand()<0.5 ? 1 : -1, sp=1.3+rand()*0.7+Math.min(0.8,(level-5)*0.08);
-    roids.push({ x:dir>0 ? -24-rand()*60 : W+24+rand()*60, y:50+rand()*190, vx:dir*sp, vy:0.25+rand()*0.5, r:12+rand()*Math.min(8,level*0.5), hp:3, a:0 });
+    const dir=rand()<0.5 ? 1 : -1, sp=(1.3+rand()*0.7+Math.min(0.8,(level-7)*0.08))*0.8;   // (2026-12-10) 빠르기 80%
+    // (2026-12-10) 점선 근처로 옮겨 보니 쏜 행성을 다 막아서 너무 어려움 → 원래 길(위쪽) 그대로, 빠르기 80%, 레벨 7부터
+    roids.push({ x:dir>0 ? -24-rand()*60 : W+24+rand()*60, y:50+rand()*190, vx:dir*sp, vy:(0.25+rand()*0.5)*0.8, r:12+rand()*Math.min(8,level*0.5), hp:3, a:0 });
   }
   const HOLE_HP=3;
   function spawnHole(){
@@ -1166,7 +1190,7 @@ if('serviceWorker' in navigator){
       if(nh) news.push([nh>1 ? nh+' BLACK HOLES' : (level===7 ? '+ BLACK HOLE' : 'BLACK HOLE MOVED'), '#b79cff']);
     }
     if(roidMax()>roidMax(level-1)){
-      news.push([level===5 ? '+ ASTEROIDS' : 'MORE ASTEROIDS', '#d0a27a']); roidIn=1;
+      news.push([level===7 ? '+ ASTEROIDS' : 'MORE ASTEROIDS', '#d0a27a']); roidIn=1;
     }
     if(level===9) news.push(['+ SOLAR FLARES', '#ffb45c']);
     if(news.length) sound(140, 0.5, 'sine', 0.12);
@@ -1272,7 +1296,7 @@ if('serviceWorker' in navigator){
     // 태양 폭풍: 모든 행성을 아래로 밀어냄 (가벼울수록 더)
     if(flare){
       flare.t++;
-      if(flare.t===120) for(const b of balls) b.vy+=(2+Math.min(1,(level-9)*0.1))/Math.sqrt(PLANETS[b.tier].size);
+      // (2026-12-09) 행성을 실제로 밀지 않고 화면만 흔들림 (밀려서 같은 행성끼리 부딪혀 저절로 작아지면 쉬워졌음 — 형)
       if(flare.t>=170) flare=null;
     }
   }
@@ -2192,6 +2216,9 @@ if('serviceWorker' in navigator){
       ctx.fillStyle='rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(k.r*0.25,-k.r*0.2,k.r*0.22,0,Math.PI*2); ctx.arc(-k.r*0.3,k.r*0.25,k.r*0.16,0,Math.PI*2); ctx.fill();
       ctx.restore();
     }
+    const shake=running && flare && flare.t>=120 && flare.t<150;
+    if(shake) canvas.style.transform='translate('+((Math.random()-0.5)*6).toFixed(1)+'px,'+((Math.random()-0.5)*6).toFixed(1)+'px)';
+    else if(canvas.style.transform) canvas.style.transform='';
     if(flare){
       ctx.save();
       const push=flare.t<120 ? 0.12+0.08*Math.sin(flare.t*0.2) : 0.3*(1-(flare.t-120)/50);

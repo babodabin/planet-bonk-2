@@ -282,6 +282,7 @@
     // 오늘의 목표 · 트로피
     'All done! New goals tomorrow.':'다 했어요! 내일 새 목표가 나와요.',
     'Reach LEVEL 13, where the Sun joins':'태양이 나오는 레벨 13까지 가기',
+    'Reach LEVEL 15, where the Sun joins':'태양이 나오는 레벨 15까지 가기',
     'Bonk 100 planets':'행성 100번 박치기', 'Bonk 1000 planets':'행성 1000번 박치기',
     'Pick up 100 Stardust sparkles':'반짝이는 별가루 100개 줍기', 'Break 20 pieces of space junk':'우주 쓰레기 20개 부수기',
     'Beat 5 black holes':'블랙홀 5개 없애기', 'Meet all 8 spacecraft':'우주선 8대 모두 만나기',
