@@ -231,11 +231,12 @@
     wrap.append(cv, el('div','pb-name',o.name.toUpperCase()), el('div','pb-type',o.type), facts, el('div','pb-size', constFound()+' / 6 STARS OF ORION'));
     JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
   }
-  // ───────── 달마다 별자리 (2026-12-10 형): 그 달 밤하늘(우리나라 저녁)에 보이는 별자리. 그 달에만 게임에 파란 별자리 반짝이가 나오고,
-  //  맞히면 별 하나 (하루에 하나까지). 다 모으면 그 별자리 모습의 센 아이템이 열림. 달마다 하나씩 업데이트로 추가 (1월 황소자리부터)
+  // ───────── 생일 별자리 (황도 12궁, 2026-12-11 형: "친숙한 걸로") — 그 별자리 생일 기간에만 게임에 파란 별자리 반짝이가 나오고,
+  //  맞히면 별 하나 (하루에 하나까지). 다 모으면 그 별자리 모습의 센 아이템이 열림. 하나씩 업데이트로 추가
+  //  (생일 기간에는 태양 쪽에 있어 밤에 안 보임 → 카드에 "밤에 잘 보이는 때"를 같이 적음. 처음엔 1월로 했다가 생일 날짜로 옮김)
   const SEASON = [
-    { id:'taurus', month:1, name:'Taurus', power:'taurus',
-      about:'Taurus, the bull: high in the sky on winter evenings. Its V-shaped face and the Pleiades are easy to find. In January, hit the blue star sparkle in games to find its stars: one a day.',
+    { id:'taurus', from:[4,20], to:[5,20], name:'Taurus', power:'taurus',
+      about:'Taurus, the bull: the star sign for birthdays from April 20 to May 20. In those days, hit the blue star sparkle in games to find its stars: one a day. Then it sits behind the Sun, so look for it on winter evenings (January).',
       stars:[
         { id:'tau_pleia', name:'Pleiades', at:[0.88,0.34], big:2, col:'190,210,255', type:'Star cluster on the shoulder · about 440 light-years away', facts:['The Seven Sisters: a group of young blue stars. Most people can see 6 or 7 of them.'] },
         { id:'tau_ald', name:'Aldebaran', at:[0.38,0.5], big:1.4, col:'255,150,90', type:'Orange giant star · about 65 light-years away', facts:['The bright orange eye of the bull. It is about 44 times wider than our Sun.'] },
@@ -247,16 +248,20 @@
       lines:[['tau_gam','tau_ald'],['tau_gam','tau_ain'],['tau_ald','tau_zet'],['tau_ain','tau_eln'],['tau_gam','tau_pleia']] }
   ];
   const seasonDone=C=>C.stars.every(st=>!!lv[st.id]);
+  // 오늘이 그 별자리 생일 기간인지 (염소자리처럼 해를 넘는 기간도 됨)
+  function inSeason(C, d){ d=d||new Date(); const v=(d.getMonth()+1)*100+d.getDate(), a=C.from[0]*100+C.from[1], b=C.to[0]*100+C.to[1]; return a<=b ? v>=a && v<=b : v>=a || v<=b; }
+  const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const seasonWhen=C=>MONTHS[C.from[0]-1]+' '+C.from[1]+' to '+MONTHS[C.to[0]-1]+' '+C.to[1];
   const seasonFound=C=>C.stars.filter(st=>!!lv[st.id]).length;
   function dayKeyNow(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   // 오늘 게임에 파란 별자리 반짝이가 나올지: 이달 별자리가 있고, 아직 다 못 모았고, 오늘 별을 아직 안 찾았을 때
   function constToday(){
-    const C=SEASON.find(c=>c.month===new Date().getMonth()+1);
+    const C=SEASON.find(c=>inSeason(c));
     if(!C || seasonDone(C) || load('pb2-cday','')===dayKeyNow()) return null;
     return { id:C.id, name:C.name.toUpperCase() };
   }
   function addConstStar(){
-    const C=SEASON.find(c=>c.month===new Date().getMonth()+1); if(!C) return null;
+    const C=SEASON.find(c=>inSeason(c)); if(!C) return null;
     const st=C.stars.find(x=>!lv[x.id]); if(!st) return null;
     lv[st.id]=1; store(K.lv, lv); store('pb2-cday', dayKeyNow());
     return { cname:C.name.toUpperCase(), star:st.name.toUpperCase(), n:seasonFound(C), total:C.stars.length, done:seasonDone(C) };
@@ -282,8 +287,7 @@
     const C=SEASON.find(x=>x.id===cid), st=C.stars.find(x=>x.id===id), wrap=el('div','pb-card');
     if(!lv[id]){
       const cv=document.createElement('canvas'); cv.style.width=cv.style.height='90px'; api.lockedIcon(cv, 90);
-      const mon=['January','February','March','April','May','June','July','August','September','October','November','December'][C.month-1];
-      wrap.append(cv, el('div','pb-fact','A star of '+C.name+'. In '+mon+', hit the blue star sparkle in a game to find it (one a day).'));
+      wrap.append(cv, el('div','pb-fact','A star of '+C.name+'. From '+seasonWhen(C)+', hit the blue star sparkle in a game to find it (one a day).'));
       JPI.modal('???', wrap); return;
     }
     const cv=document.createElement('canvas'), d=Math.min(window.devicePixelRatio||1,2); cv.style.width=cv.style.height='120px'; cv.width=cv.height=120*d;
@@ -461,7 +465,7 @@
     if(id==='solar') return true;
     if(id==='hangar') return shipsMet()>0;
     if(id==='trappist') return api.ownedCount()>=api.PLANETS.length || EXO.some(e=>found(e.id)) || STARS.some(x=>lv[x.id]);
-    { const C=SEASON.find(x=>x.id===id); if(C) return C.month===new Date().getMonth()+1 || C.stars.some(st=>!!lv[st.id]); }
+    { const C=SEASON.find(x=>x.id===id); if(C) return inSeason(C) || C.stars.some(st=>!!lv[st.id]); }
     if(id==='orion' || id==='constel') return EXO.every(e=>found(e.id)) || ORION.some(o=>found(o.id));
     return false;
   }

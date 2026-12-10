@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.45';
+var APP_VERSION = '1.46';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-11', '1.46', 'Star patterns now follow birthday star signs: TAURUS comes from April 20 to May 20 (not January). Its card also tells you when to see it in the night sky.', '별자리가 이제 생일 별자리 날짜를 따라가요: 황소자리는 1월이 아니라 4월 20일~5월 20일에 나와요. 카드에 밤하늘에서 잘 보이는 때도 같이 적었어요.'],
   ['2026-12-10', '1.45', 'Coming in January: TAURUS, the first star pattern of the month! In January a blue star sparkle appears in games: hit it to find a star of Taurus (one a day). Find all 6 to get a new power star, BULL CHARGE. Long messages in games now fit on screen.', '1월에 시작: 이달의 별자리 첫 번째, 황소자리! 1월에는 게임에 파란 별자리 반짝이가 나와요: 맞히면 황소자리 별을 하나 찾아요 (하루에 하나). 6개를 다 모으면 새 센 별 "황소 돌진"을 얻어요. 게임 속 긴 글이 이제 화면 밖으로 잘리지 않아요.'],
   ['2026-12-10', '1.44', 'New name: PLANET BONK GRAVITY. Visiting planet pairs (gold ring) are gone: big planets now join MY SPACE only when you meet them in games and bonk two of them.', '새 이름: PLANET BONK GRAVITY. 손님 짝(금색 테두리 행성 둘)은 없앴어요: 큰 행성은 이제 게임에서 만나 두 개를 박치기해야 내 우주로 와요.'],
   ['2026-12-10', '1.43', 'Real meteor shower days! On the days of the big yearly meteor showers (like the Perseids in August and the Geminids in December), every game has shooting stars and more sparkles and rainbow sparkles. DAILY GOALS shows today’s or the next meteor shower.', '진짜 유성우 날! 해마다 큰 유성우가 오는 날(8월 페르세우스자리, 12월 쌍둥이자리 등)에는 모든 게임에 별똥별이 지나가고 반짝이와 무지개 반짝이가 더 많이 나와요. 오늘의 목표(DAILY) 창에 오늘이나 다음 유성우가 나와요.'],
