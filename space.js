@@ -138,6 +138,7 @@
     const facts=el('div','pb-facts'); for(const f of st.facts) facts.appendChild(el('p','',f));
     const note=el('div','pb-fact','VERY RARE! Found on a ship trip.'); note.style.color='#ffd98a';
     wrap.append(cv, el('div','pb-name',st.name.toUpperCase()), el('div','pb-type',st.type), facts, note);
+    if(POWER[id]){ const p=el('div','pb-fact',POWER[id]); p.style.color='#7ab8ff'; wrap.appendChild(p); }
     JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
   }
 
@@ -157,6 +158,13 @@
     { id:'disk', name:'Baby solar systems', how:'trip', at:[0.7,0.6], type:'Disks of dust around new stars',
       facts:['Many new stars in Orion have flat disks of gas and dust around them.','Planets may form in them, like Earth once did around our Sun.'] }
   ];
+  // 모은 별을 게임에서 쏘면 (판마다 1번, 판 오른쪽 아래 별 버튼) — 2026-12-10
+  const POWER={ crab:'Power shot in games: explodes and shrinks every planet near it. Once a game.',
+    acen:'Power shot in games: splits into two stars that each shrink a planet. Once a game.',
+    betel:'Power shot in games: a big explosion that shrinks every planet in a wide circle. Once a game.',
+    rigel:'Power shot in games: flies through planets and shrinks up to 4 of them. Once a game.',
+    belt:'Power shot in games: three stars fly side by side, each shrinking a planet. Once a game.',
+    trap:'Power shot in games: shrinks the 4 planets closest to where it hits. Once a game.' };
   const orionFound=()=>ORION.filter(o=>found(o.id)).length;
   // 탐험 ORION에서 돌아오면 성운 안쪽 것을 하나 찾음 (순서대로)
   function discoverOrion(){ const o=ORION.find(x=>x.how==='trip' && !found(x.id)); if(!o) return ''; lv[o.id]=1; store(K.lv, lv); return o.name; }
@@ -176,6 +184,7 @@
     requestAnimationFrame(paint);
     const facts=el('div','pb-facts'); for(const f of o.facts) facts.appendChild(el('p','',f));
     wrap.append(cv, el('div','pb-name',o.name.toUpperCase()), el('div','pb-type',o.type), facts, el('div','pb-size', orionFound()+' / '+ORION.length+' FOUND IN ORION'));
+    if(POWER[id]){ const p=el('div','pb-fact',POWER[id]); p.style.color='#7ab8ff'; wrap.appendChild(p); }
     JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
   }
 
@@ -905,7 +914,7 @@
     // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
     gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
     addLook, canLook, paintSky, openSky,
-    earthShots:()=>earthShotsAt(levelOf(EARTH)), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
+    earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
