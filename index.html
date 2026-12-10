@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Planet Bonk</title>
+<title>Planet Bonk Gravity</title>
 <meta name="description" content="Bonk matching planets together to shrink them, and bonk two Moons to make them vanish. A space physics game.">
 <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-title" content="Planet Bonk">
+<meta name="apple-mobile-web-app-title" content="Planet Bonk Gravity">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -110,6 +110,7 @@
     letter-spacing:0.1em; text-align:center;
     text-shadow:0 0 14px rgba(255,255,255,0.35);
   }
+  #overlay h1 .t-sub { display:block; font-size:0.42em; letter-spacing:0.62em; margin:0.35em 0 0 0.62em; color:#9fc4ff; text-shadow:0 0 12px rgba(122,184,255,0.45); }
   #overlay .stats { font-size:clamp(15px, 4.2vw, 20px); letter-spacing:0.15em; text-align:center; line-height:1.55; color:#9a9f9f; }
   #overlay .hint {
     font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;
@@ -381,7 +382,7 @@
 </div>
 
 <div id="overlay"><div id="ov-inner">
-  <h1>PLANET BONK</h1>
+  <h1>PLANET BONK<span class="t-sub">GRAVITY</span></h1>
   <div class="stats" id="overlay-stats" style="display:none"></div>
   <div class="hint" id="overlay-hint" style="display:none"></div>
   <div id="rank-line" style="display:none"></div>
@@ -833,7 +834,9 @@ if('serviceWorker' in navigator){
     earthLeft=typeof d.el==='number' ? Math.max(0, Math.min(9, d.el|0)) : earthMax(); earthArmed=false; spArmed=null;
     spLeft=freshStars(); if(d.sl && typeof d.sl==='object') for(const id of Object.keys(spLeft)) if(typeof d.sl[id]==='number') spLeft[id]=Math.max(0, Math.min(3, d.sl[id]|0));
     renderEarthBtn();
-    ownedThisGame=[]; for(const b of balls) b.vis=b.vis===1 || b.vis===true;
+    // 손님 짝을 없앴으므로, 예전 저장에 있던 손님은 판에서는 보통 행성이 되고 다음 순서에서는 빠짐
+    ownedThisGame=[]; for(const b of balls) b.vis=false;
+    if(qv.some(Boolean)){ queue=queue.filter((t,i)=>!qv[i]); qv=[]; refillQueue(); }
     renderQueue(); updateHUD();
   }
 
@@ -2560,7 +2563,8 @@ if('serviceWorker' in navigator){
   function showMenu(){
     running=false; demo=null;
     document.getElementById('space-now').style.display='none';
-    overlayTitle.textContent='PLANET BONK';
+    // 게임 이름 (2026-12-10 형): 1편 = Planet Bonk Gravity (위로 떨어지는 거꾸로 중력). 한국어 이름은 나중에 정함
+    overlayTitle.innerHTML='PLANET BONK<span class="t-sub">GRAVITY</span>';
     overlayStats.style.display='none';
     overlayHint.style.display='none';
     rankLine.style.display='none';
@@ -2609,7 +2613,7 @@ if('serviceWorker' in navigator){
     'Size order: Moon < Mercury < Mars < Venus < Earth < Neptune < Uranus < Saturn < Jupiter < Sun.',
     'Game over if the pile stays past the dashed line. A red ring means danger. Blue dots at the bottom left are shields: each one saves you once.',
     'Every shrink counts down to the next LEVEL. Bigger planets join at later levels. Now and then a new planet appears low on the field and floats up into an empty spot.',
-    'Bonk two of a planet to bring it to MY SPACE. Two planets with a gold ring in NEXT are visitors: bonk them together to keep them.',
+    'Bonk two of a planet to bring it to MY SPACE.',
     'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.',
     'Later levels bring drifting space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.',
     'The Sun burns up junk and asteroids, and beats a black hole in one go.',
@@ -2748,7 +2752,9 @@ if('serviceWorker' in navigator){
   // 손님: 아직 못 가진 큰 행성 2개가 발사대 다음 순서(NEXT)에 들어옴. 내가 쏴서 둘을 박치기하면 MY SPACE로
   //  한 번 오면 그 뒤 3레벨 동안은 안 옴 (연달아 나와서 형이 이상하게 느낌, 2026-12-07)
   const VISIT_GAP=4;
+  // (2026-12-10 형: 손님 짝 없앰 — 둘을 맞히면 왜 사라지는지 알기 어려웠음. 큰 행성은 레벨이 올라 나올 때 박치기로 얻음)
   function maybeVisitor(){
+    return null;
     if(level<3 || level-visitLv<VISIT_GAP || balls.some(b=>b.vis) || qv.some(Boolean)) return null;
     const own=loadOwn(); let t=-1;
     for(let k=maxTier()+1;k<PLANETS.length;k++) if(!own.includes(k)){ t=k; break; }
@@ -2853,7 +2859,7 @@ if('serviceWorker' in navigator){
       const count=document.createElement('div'); count.className='pb-count';
       count.textContent=ownedCount()+' / '+PLANETS.length+' IN MY SPACE';
       const note=document.createElement('div'); note.className='pb-note';
-      note.textContent='Planets: smallest to biggest. Bonk two of a planet in a game to bring it to MY SPACE. Big planets sometimes visit early. Not to scale. Scroll down for spacecraft and more.';
+      note.textContent='Planets: smallest to biggest. Bonk two of a planet in a game to bring it to MY SPACE. Not to scale. Scroll down for spacecraft and more.';
       const g=document.createElement('div'); g.className='pb-grid';
       body.append(count, note, g);
       for(let t=0;t<PLANETS.length;t++){
@@ -2908,7 +2914,7 @@ if('serviceWorker' in navigator){
       const v=detailView(t, 120);
       const list=document.createElement('div'); list.className='pb-facts';
       const st=document.createElement('p'); st.style.color=isOwned(t) ? '#9fe0a6' : '#ffd98a';
-      st.textContent=isOwned(t) ? '✓ In MY SPACE' : t<=UNLOCK.length-1 && UNLOCK[t]<=1 ? 'Bonk two in a game to bring it to MY SPACE.' : 'Joins the game at LEVEL '+UNLOCK[t]+'. Bonk two to bring it to MY SPACE. It may also visit earlier.';
+      st.textContent=isOwned(t) ? '✓ In MY SPACE' : t<=UNLOCK.length-1 && UNLOCK[t]<=1 ? 'Bonk two in a game to bring it to MY SPACE.' : 'Joins the game at LEVEL '+UNLOCK[t]+'. Bonk two to bring it to MY SPACE.';
       list.appendChild(st);
       for(const s of v.f.facts){ const p=document.createElement('p'); p.textContent=s; list.appendChild(p); }
       const back=document.createElement('button'); back.className='pb-back'; back.textContent='◀ ALL PLANETS';

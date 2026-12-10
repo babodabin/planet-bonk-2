@@ -845,7 +845,7 @@
     if(planet>=0){
       const nm=api.PLANETS[planet].name;
       wrap.appendChild(el('div','pb-fact', 'Bonk two '+nm+(nm.endsWith('s')?'es':'s')+' together in a game to bring '+nm+' here.'));
-      wrap.appendChild(el('div','pb-fact', api.UNLOCK[planet]<=1 ? 'You meet it from the first level.' : 'It joins the game at LEVEL '+api.UNLOCK[planet]+'. Big planets sometimes visit earlier, two at a time.'));
+      wrap.appendChild(el('div','pb-fact', api.UNLOCK[planet]<=1 ? 'You meet it from the first level.' : 'It joins the game at LEVEL '+api.UNLOCK[planet]+'.'));
     }
     if(EXO.some(e=>e.id===id)) wrap.appendChild(el('div','pb-fact', 'A planet of TRAPPIST-1. Send your ship on a trip to TRAPPIST-1 to find it (ship LV 9). Each trip finds one planet.'));
     if(price){
