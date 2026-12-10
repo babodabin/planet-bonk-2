@@ -231,13 +231,79 @@
     wrap.append(cv, el('div','pb-name',o.name.toUpperCase()), el('div','pb-type',o.type), facts, el('div','pb-size', constFound()+' / 6 STARS OF ORION'));
     JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
   }
+  // ───────── 달마다 별자리 (2026-12-10 형): 그 달 밤하늘(우리나라 저녁)에 보이는 별자리. 그 달에만 게임에 파란 별자리 반짝이가 나오고,
+  //  맞히면 별 하나 (하루에 하나까지). 다 모으면 그 별자리 모습의 센 아이템이 열림. 달마다 하나씩 업데이트로 추가 (1월 황소자리부터)
+  const SEASON = [
+    { id:'taurus', month:1, name:'Taurus', power:'taurus',
+      about:'Taurus, the bull: high in the sky on winter evenings. Its V-shaped face and the Pleiades are easy to find. In January, hit the blue star sparkle in games to find its stars: one a day.',
+      stars:[
+        { id:'tau_pleia', name:'Pleiades', at:[0.88,0.34], big:2, col:'190,210,255', type:'Star cluster on the shoulder · about 440 light-years away', facts:['The Seven Sisters: a group of young blue stars. Most people can see 6 or 7 of them.'] },
+        { id:'tau_ald', name:'Aldebaran', at:[0.38,0.5], big:1.4, col:'255,150,90', type:'Orange giant star · about 65 light-years away', facts:['The bright orange eye of the bull. It is about 44 times wider than our Sun.'] },
+        { id:'tau_ain', name:'Ain', at:[0.52,0.39], col:'255,215,160', type:'Giant star · about 150 light-years away', facts:['Its name means "eye". A giant planet circles it.'] },
+        { id:'tau_gam', name:'Prima Hyadum', at:[0.6,0.6], col:'255,220,170', type:'Tip of the V · about 150 light-years away', facts:['The V-shaped face is the Hyades, the closest star cluster to us.'] },
+        { id:'tau_eln', name:'Elnath', at:[0.36,0.12], col:'180,205,255', type:'Tip of one horn · about 130 light-years away', facts:['Its name means "the butting one", like a bull pushing with its horns.'] },
+        { id:'tau_zet', name:'Tianguan', at:[0.13,0.3], col:'190,210,255', type:'Tip of the other horn · about 440 light-years away', facts:['The Crab Nebula is right next to it in the sky.'] }
+      ],
+      lines:[['tau_gam','tau_ald'],['tau_gam','tau_ain'],['tau_ald','tau_zet'],['tau_ain','tau_eln'],['tau_gam','tau_pleia']] }
+  ];
+  const seasonDone=C=>C.stars.every(st=>!!lv[st.id]);
+  const seasonFound=C=>C.stars.filter(st=>!!lv[st.id]).length;
+  function dayKeyNow(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  // 오늘 게임에 파란 별자리 반짝이가 나올지: 이달 별자리가 있고, 아직 다 못 모았고, 오늘 별을 아직 안 찾았을 때
+  function constToday(){
+    const C=SEASON.find(c=>c.month===new Date().getMonth()+1);
+    if(!C || seasonDone(C) || load('pb2-cday','')===dayKeyNow()) return null;
+    return { id:C.id, name:C.name.toUpperCase() };
+  }
+  function addConstStar(){
+    const C=SEASON.find(c=>c.month===new Date().getMonth()+1); if(!C) return null;
+    const st=C.stars.find(x=>!lv[x.id]); if(!st) return null;
+    lv[st.id]=1; store(K.lv, lv); store('pb2-cday', dayKeyNow());
+    return { cname:C.name.toUpperCase(), star:st.name.toUpperCase(), n:seasonFound(C), total:C.stars.length, done:seasonDone(C) };
+  }
+  function drawSeason(c, s, hits, C){
+    const v=view, P=a=>({ x:v.vw*(0.1+0.8*a[0]), y:v.top+(v.bottom-v.top)*(0.08+0.8*a[1]) }), done=seasonDone(C);
+    c.strokeStyle=done ? 'rgba(255,217,138,'+(0.55+0.25*Math.sin(s*2)).toFixed(2)+')' : 'rgba(160,190,255,0.45)'; c.lineWidth=1.3*v.k;
+    for(const [a,b] of C.lines){ if(!lv[a] || !lv[b]) continue; const st1=C.stars.find(x=>x.id===a), st2=C.stars.find(x=>x.id===b), p=P(st1.at), q=P(st2.at); c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(q.x,q.y); c.stroke(); }
+    for(const st of C.stars){
+      const p=P(st.at);
+      if(lv[st.id]){
+        const r=3*(st.big||1)*v.k, tw=1+0.12*Math.sin(s*3+p.x);
+        if(st.id==='tau_pleia'){ [[0,0],[-5,-3],[5,-2],[-2,4],[4,5],[-6,3],[1,-6]].forEach(([dx,dy])=>{ c.fillStyle='rgba('+st.col+',0.9)'; c.beginPath(); c.arc(p.x+dx*v.k,p.y+dy*v.k,1.4*v.k,0,Math.PI*2); c.fill(); }); }
+        const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,r*4.5*tw); g.addColorStop(0,'rgba('+st.col+',0.7)'); g.addColorStop(1,'rgba('+st.col+',0)'); c.fillStyle=g; c.beginPath(); c.arc(p.x,p.y,r*4.5*tw,0,Math.PI*2); c.fill();
+        if(st.id!=='tau_pleia'){ c.fillStyle='rgb('+st.col+')'; c.beginPath(); c.arc(p.x,p.y,r,0,Math.PI*2); c.fill(); }
+      }else unknown(c, p.x, p.y, 7);
+      hits.push({ kind:'season', id:st.id, cid:C.id, x:p.x, y:p.y, r:14*v.k });
+    }
+    c.fillStyle=done ? '#ffd98a' : '#9aa8b0'; c.font=Math.round(13*v.k)+'px "Special Elite", monospace'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText(done ? C.name.toUpperCase()+' IS COMPLETE!' : seasonFound(C)+' / '+C.stars.length+' STARS FOUND', v.vw/2, v.bottom-26*v.k);
+  }
+  function openSeasonStar(cid, id){
+    const C=SEASON.find(x=>x.id===cid), st=C.stars.find(x=>x.id===id), wrap=el('div','pb-card');
+    if(!lv[id]){
+      const cv=document.createElement('canvas'); cv.style.width=cv.style.height='90px'; api.lockedIcon(cv, 90);
+      const mon=['January','February','March','April','May','June','July','August','September','October','November','December'][C.month-1];
+      wrap.append(cv, el('div','pb-fact','A star of '+C.name+'. In '+mon+', hit the blue star sparkle in a game to find it (one a day).'));
+      JPI.modal('???', wrap); return;
+    }
+    const cv=document.createElement('canvas'), d=Math.min(window.devicePixelRatio||1,2); cv.style.width=cv.style.height='120px'; cv.width=cv.height=120*d;
+    let on=true; const paint=now=>{ if(!on) return; const c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,120,120);
+      const tw=1+0.1*Math.sin(now/300), g=c.createRadialGradient(60,60,0,60,60,44*tw); g.addColorStop(0,'rgba('+st.col+',0.9)'); g.addColorStop(0.3,'rgba('+st.col+',0.35)'); g.addColorStop(1,'rgba('+st.col+',0)');
+      c.fillStyle=g; c.beginPath(); c.arc(60,60,44*tw,0,Math.PI*2); c.fill(); c.fillStyle='#fff'; c.beginPath(); c.arc(60,60,8,0,Math.PI*2); c.fill(); requestAnimationFrame(paint); };
+    requestAnimationFrame(paint);
+    const facts=el('div','pb-facts'); for(const f of st.facts) facts.appendChild(el('p','',f));
+    wrap.append(cv, el('div','pb-name',st.name.toUpperCase()), el('div','pb-type',st.type), facts, el('div','pb-size', seasonFound(C)+' / '+C.stars.length+' STARS OF '+C.name.toUpperCase()));
+    if(seasonDone(C) && POWER[C.power]){ const p=el('div','pb-fact',POWER[C.power]); p.style.color='#7ab8ff'; wrap.appendChild(p); }
+    JPI.modal('MY SPACE', wrap, ()=>{ on=false; });
+  }
   // 모은 별을 게임에서 쏘면 (판마다 1번, 판 오른쪽 아래 별 버튼) — 2026-12-10
   const POWER={ crab:'Power shot in games: explodes and shrinks every planet near it. Once a game.',
     acen:'Power shot in games: splits into two stars that each shrink a planet. Once a game.',
     betel:'Power shot in games: a big explosion that shrinks every planet in a wide circle. Once a game.',
     rigel:'Power shot in games: flies through planets and shrinks up to 4 of them. Once a game.',
     belt:'Power shot in games: three stars fly side by side, each shrinking a planet. Once a game.',
-    trap:'Power shot in games: shrinks the 4 planets closest to where it hits. Once a game.' };
+    trap:'Power shot in games: shrinks the 4 planets closest to where it hits. Once a game.',
+    taurus:'Power shot in games: BULL CHARGE. The bull of stars charges, shrinks the first planet it hits and sends it flying into others. Once a game.' };
   const orionFound=()=>ORION.filter(o=>found(o.id)).length;
   // 탐험 ORION에서 돌아오면 성운 안쪽 것을 하나 찾음 (순서대로)
   function discoverOrion(){ const o=ORION.find(x=>x.how==='trip' && !found(x.id)); if(!o) return ''; lv[o.id]=1; store(K.lv, lv); return o.name; }
@@ -334,6 +400,7 @@
     { id:'hangar', name:'HANGAR', about:'Your ship and the spacecraft you have met. Tap your ship to upgrade it or send it on a trip.' },
     { id:'trappist', name:'OTHER STARS', about:'TRAPPIST-1: a real star with seven planets, about 40 light-years away. Send your ship there to find them.' },
     { id:'orion', name:'ORION NEBULA', about:'A cloud where new stars are born, about 1,300 light-years away. Find its stars with your telescope and your ship.' },
+    { id:'taurus', name:'TAURUS', about:SEASON[0].about },
     { id:'constel', name:'ORION CONSTELLATION', about:'Orion, the hunter: one of the easiest star patterns to find in the night sky. Find its stars to join the lines.' }
   ];
 
@@ -394,6 +461,7 @@
     if(id==='solar') return true;
     if(id==='hangar') return shipsMet()>0;
     if(id==='trappist') return api.ownedCount()>=api.PLANETS.length || EXO.some(e=>found(e.id)) || STARS.some(x=>lv[x.id]);
+    { const C=SEASON.find(x=>x.id===id); if(C) return C.month===new Date().getMonth()+1 || C.stars.some(st=>!!lv[st.id]); }
     if(id==='orion' || id==='constel') return EXO.every(e=>found(e.id)) || ORION.some(o=>found(o.id));
     return false;
   }
@@ -748,6 +816,7 @@
       else if(id==='trappist') drawTrappist(c, s, true, hits);
       else if(id==='orion') drawOrion(c, s, hits);
       else if(id==='constel') drawConst(c, s, hits);
+      else if(SEASON.some(x=>x.id===id)) drawSeason(c, s, hits, SEASON.find(x=>x.id===id));
       c.restore();
       if(i===page) v.hits=hits;
     }
@@ -942,6 +1011,7 @@
       JPI.modal('???', wrap);
     }
     else if(best.kind==='orion'){ if(found(best.id)) openOrion(best.id); else openUnknown(best.id); }
+    else if(best.kind==='season') openSeasonStar(best.cid, best.id);
     else if(best.kind==='const'){ if(!found(best.id)) openUnknown(best.id); else if(ORI_STARS.some(o=>o.id===best.id)) openConstStar(best.id); else openOrion(best.id); }
     else if(best.kind==='star'){
       if(lv[best.id]) openStar(best.id);
@@ -996,7 +1066,7 @@
     addLook, canLook, paintSky, openSky, quizQ,
     // 게임에서 행성 둘레를 도는 위성 색 (키운 LV만큼: LV2부터 하나씩)
     moonCols:t=>(MOONS['p'+t]||[]).slice(0, Math.max(0, levelOf('p'+t)-1)).map(m=>m[1]),
-    earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
+    earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]).concat(SEASON.filter(seasonDone).map(C=>C.power)), constToday, addConstStar, earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound(), constel:constFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true

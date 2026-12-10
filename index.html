@@ -826,7 +826,7 @@ if('serviceWorker' in navigator){
     }
     pairCooldown.clear(); running=true;
     gameSeed=Number(d.seed)||0; if(!gameSeed) newSeed();
-    todayMode=d.td===1; shower=PBDaily.shower ? PBDaily.shower() : null;
+    todayMode=d.td===1; shower=PBDaily.shower ? PBDaily.shower() : null; cst=PBSpace.constToday ? PBSpace.constToday() : null;
     resetEvents(); restoreJunk(d.jk); restoreEvents(d.ev); gameDust=d.gd||0;
     // 난수 상태는 맨 마지막에 되돌림 (resetEvents가 난수를 써서 순서가 달라지지 않게)
     if(d.rs) rngState=Number(d.rs)|0; dailyWon=0; shipsThisGame=d.sg||0;
@@ -846,6 +846,8 @@ if('serviceWorker' in navigator){
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
     level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
     todayMode=pendingToday; pendingToday=false;
+    cst=PBSpace.constToday ? PBSpace.constToday() : null; cstIn=10+Math.floor(rand()*15);
+    if(cst) say({ text:cst.name+' STARS ARE OUT!  FIND THE BLUE SPARKLE', color:'#9fc4ff', life:1.8 });
     shower=PBDaily.shower ? PBDaily.shower() : null;
     if(shower) say({ text:'METEOR SHOWER TODAY!  MORE SPARKLES', color:'#ffd98a', life:1.8 });
     earthLeft=earthMax(); earthArmed=false; spLeft=freshStars(); spArmed=null; renderEarthBtn();
@@ -897,6 +899,7 @@ if('serviceWorker' in navigator){
       const a=ang+da, px=-Math.sin(ang)*off, py=Math.cos(ang)*off;
       balls.push({ id:ballSeq++, x:lp.x+px, y:lp.y-r+py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, tier:S.tier, r, armed:false, dead:false, vis:false, earth:S.hits, sp:id, hit:SHOT_T });
     }
+    if(S.say) say({ text:S.say, color:'rgb('+S.col+')', life:1.4 });
     spLeft[id]--; spArmed=null; comboN=0; renderEarthBtn(); renderQueue();
     onShot(ballSeq-1);
     sound(520, 0.2, 'sine', 0.14); saveProgress();
@@ -993,8 +996,21 @@ if('serviceWorker' in navigator){
     betel:{ name:'BETELGEUSE', col:'255,110,80', tier:4, hits:1, boom:118 },
     rigel:{ name:'RIGEL', col:'170,200,255', tier:2, hits:4, pierce:true },
     belt:{ name:"ORION'S BELT", col:'200,220,255', tier:1, hits:1, three:true },
-    trap:{ name:'TRAPEZIUM', col:'235,240,255', tier:2, hits:1, boom:90, max:4 }
+    trap:{ name:'TRAPEZIUM', col:'235,240,255', tier:2, hits:1, boom:90, max:4 },
+    // 달마다 별자리 센 아이템 (2026-12-10): 별자리 모습 그대로. 황소자리 = 별로 된 황소 머리가 뿔을 앞세워 돌진
+    taurus:{ name:'TAURUS', col:'255,170,120', tier:3, hits:1, charge:true, say:'TAURUS!  BULL CHARGE' }
   };
+  // 황소 머리: V자 얼굴(히아데스) + 앞으로 뻗은 두 뿔. 붉은 눈은 알데바란
+  function drawBull(b){
+    const a=Math.atan2(b.vy, b.vx), k=b.r/12;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a); ctx.scale(k,k);
+    const P=[[-10,0],[2,-7],[2,7],[15,-15],[15,15]];
+    const g=ctx.createRadialGradient(0,0,0,0,0,22); g.addColorStop(0,'rgba(255,190,140,0.35)'); g.addColorStop(1,'rgba(255,190,140,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,220,190,0.75)'; ctx.lineWidth=1.6; ctx.beginPath();
+    ctx.moveTo(P[3][0],P[3][1]); ctx.lineTo(P[1][0],P[1][1]); ctx.lineTo(P[0][0],P[0][1]); ctx.lineTo(P[2][0],P[2][1]); ctx.lineTo(P[4][0],P[4][1]); ctx.stroke();
+    P.forEach(([x,y],i)=>{ ctx.fillStyle=i===1 ? '#ff9a5c' : '#fff3e0'; ctx.beginPath(); ctx.arc(x,y,i===1 ? 3.2 : 2.2,0,Math.PI*2); ctx.fill(); });
+    ctx.restore();
+  }
   const starsOwned=()=>typeof PBSpace!=='undefined' && PBSpace.powerStars ? (PBSpace.powerStars()||[]).filter(id=>STAR_SHOTS[id]) : [];
   function freshStars(){ const o={}; for(const id of starsOwned()) o[id]=1; return o; }
   function starGlow(c, x, y, r, col){
@@ -1166,13 +1182,15 @@ if('serviceWorker' in navigator){
   const ECL_T=720;
   // 유성우 날: 판마다 처음에 정함 (게임 중 자정이 지나도 그대로)
   let shower=null;
+  // 이달 별자리의 파란 반짝이: 몇 번 쏜 뒤 하나 생기고, 맞히면 별 하나 (하루 하나까지)
+  let cst=null, cstIn=0;
   // 박치기 힘 표시: 쏜 행성은 5초 동안 hit, 그 힘으로 부딪힌 행성은 1.5초. 우주돌·쓰레기에 밀리면 2초 동안 shk
   const SHOT_T=300, CHAIN_T=90, SHAKE_T=120;
   let ecl=null, eclIn=30+Math.floor(Math.random()*50);
   // 반짝이 별가루는 시간이 지나면 사라짐: 보통 5초, 무지개 반짝이 7초. 마지막 1.5초는 깜빡임
   //  (전에는 쏜 횟수(8번)로만 사라져서, 쏘지 않고 기다리면 계속 남았음. 8초도 느리다고 해서 5초로 — 형 2026-12-08)
   const DUST_LIFE=8, DUST_R=9, DUST_TIME=300, SHARD_TIME=420;
-  const dustTime=d=>d.shard ? SHARD_TIME : DUST_TIME;
+  const dustTime=d=>d.cs ? 480 : d.shard ? SHARD_TIME : DUST_TIME;
   function dustValue(){ return 2+Math.floor(level/3); }
   function addDust(x, y, v, vx, vy){
     dusts.push({ x:Math.max(14,Math.min(W-14,x)), y:Math.max(14,Math.min(H*0.85,y)), vx:vx||0, vy:vy||0, v, age:0, t:rand()*6 });
@@ -1206,6 +1224,12 @@ if('serviceWorker' in navigator){
         gain(d.v); sparks(d.x, d.y, '#ffd98a', 12, 2); sound(1250, 0.12, 'sine', 0.1); trophy('spark');
         pops.push({ x:d.x, y:d.y, text:'+'+d.v+' ✦', life:1 });
         if(d.shard){ const L=PBSpace.addLook && PBSpace.addLook(); if(L){ sparks(d.x, d.y, '#c9a0ff', 18, 2.4); lookToast(L); } }
+        if(d.cs){
+          const r=PBSpace.addConstStar && PBSpace.addConstStar(); cst=null;
+          if(r){ sparks(d.x, d.y, '#9fc4ff', 24, 2.8); sound(990,0.3,'sine',0.15);
+            say({ text:'NEW STAR: '+r.star+'  ('+r.cname+' '+r.n+'/'+r.total+')', color:'#9fc4ff', life:2 });
+            if(r.done) say({ text:r.cname+' COMPLETE!  NEW POWER STAR', color:'#ffd98a', life:2.2 }); }
+        }
       }
     }
     if(dusts.some(d=>d.got || d.age>=dustTime(d))) dusts=dusts.filter(d=>!d.got && d.age<dustTime(d));
@@ -1227,7 +1251,7 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, ecl, eclIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0 })) }; }
+  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, ecl, eclIn, cstIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0, cs:d.cs ? 1 : 0 })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
@@ -1237,9 +1261,9 @@ if('serviceWorker' in navigator){
     if(Array.isArray(e.roids)) roids=e.roids.slice(0,6).filter(k=>obj(k,['x','y','vx','vy','r','hp','a'])).map(k=>({x:k.x,y:k.y,vx:k.vx,vy:k.vy,r:Math.min(24,k.r),hp:k.hp,a:k.a}));
     if(Array.isArray(e.holes)) holes=e.holes.slice(0,3).filter(z=>obj(z,['x','y','t','life'])).map(z=>({x:z.x,y:z.y,t:z.t,life:Math.min(9e4,z.life),hp:typeof z.hp==='number' ? Math.max(0,Math.min(HOLE_HP,Math.round(z.hp))) : HOLE_HP}));
     if(obj(e.flare,['t'])) flare={ t:e.flare.t };
-    dustIn=n(e.dustIn,dustIn,99); eclIn=n(e.eclIn,eclIn,1e4);
+    dustIn=n(e.dustIn,dustIn,99); eclIn=n(e.eclIn,eclIn,1e4); cstIn=n(e.cstIn,cstIn,99);
     ecl=obj(e.ecl,['t']) ? { t:Math.max(0,Math.min(ECL_T,Math.round(e.ecl.t))) } : null;
-    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), age:Math.max(0,Math.min(SHARD_TIME,Math.round(Number(d.age)||0))), t:0, shard:d.sh===1 }));
+    if(Array.isArray(e.dusts)) dusts=e.dusts.slice(0,12).filter(d=>obj(d,['x','y','vx','vy','v'])).map(d=>({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, v:Math.max(1,Math.min(20,Math.round(d.v))), age:Math.max(0,Math.min(SHARD_TIME,Math.round(Number(d.age)||0))), t:0, shard:d.sh===1, cs:d.cs===1 }));
     if(obj(e.flyer,['x','y0','y','v','t','dir']) && PBSpace.isShip(e.flyer.id)) flyer={ id:e.flyer.id, dir:e.flyer.dir>0?1:-1, x:e.flyer.x, y0:e.flyer.y0, y:e.flyer.y, v:e.flyer.v, t:e.flyer.t };
     warned={ junk:true, roid:true, hole:true, flare:true, drop:true };
   }
@@ -1317,7 +1341,15 @@ if('serviceWorker' in navigator){
     sparks(x, y, PLANETS[t].color, 10, 1.6); warn('drop','NEW PLANET — IT FLOATS UP','#9fc4ff'); sound(300,0.15,'sine',0.1);
     return true;
   }
+  function spawnConstDust(){
+    for(let n=0;n<20;n++){
+      const x=30+rand()*(W-60), y=H*(0.25+rand()*0.45);
+      if(balls.some(b=>Math.hypot(b.x-x,b.y-y)<b.r+DUST_R+8)) continue;
+      addDust(x, y, dustValue(), (rand()-0.5)*0.3, (rand()-0.5)*0.2); dusts[dusts.length-1].cs=true; return;
+    }
+  }
   function onShot(firedId){
+    if(cst && !dusts.some(d=>d.cs) && --cstIn<=0){ spawnConstDust(); cstIn=15+Math.floor(rand()*10); }
     if(!ecl && level>=2 && --eclIn<=0){ ecl={ t:0 }; eclIn=1e4; say({ text:'ECLIPSE!  MORE STARDUST', color:'#ffd98a', life:1.6 }); sound(220,0.6,'sine',0.12); }
     if(--dustIn<=0){ spawnDust(shower ? 4 : 3); dustIn=shower ? 2+Math.floor(rand()*2) : 5+Math.floor(rand()*3); }
     if(--dropIn<=0) dropIn=dropOne() ? Math.max(3, 5-Math.floor((level-1)/4)) : 1;
@@ -1729,6 +1761,8 @@ if('serviceWorker' in navigator){
               pairCooldown.set(key, 20);
               sparks((a.x+c.x)/2, (a.y+c.y)/2, '#7ab8ff', 18, 2.4); sparks((a.x+c.x)/2, (a.y+c.y)/2, '#ffffff', 6, 1.6);
               comboHit((a.x+c.x)/2, (a.y+c.y)/2); shrink(o); gain(1); e.earth--; JPI.vibrate(20);
+              // 황소 돌진: 맞은 행성을 아주 세게 밀어 다른 행성들과 부딪히게 (그 박치기는 내가 쏜 힘으로 침)
+              if(e.sp && STAR_SHOTS[e.sp].charge && !o.dead){ const sp=Math.hypot(e.vx,e.vy)||1; o.vx+=e.vx/sp*7; o.vy+=e.vy/sp*7; o.hit=CHAIN_T; o.shk=0; sparks(o.x, o.y, '#ffb080', 16, 2.6); }
               if(e.earth<=0){ e.dead=true; sparks(e.x, e.y, '#7ab8ff', 14, 2); }
               levelCheck();
               if(e.dead || o.dead) continue;
@@ -2254,7 +2288,7 @@ if('serviceWorker' in navigator){
     ctx.globalAlpha=1;
   }
   function drawBall(b){
-    if(b.sp){ starGlow(ctx, b.x, b.y, b.r, STAR_SHOTS[b.sp].col); return; }
+    if(b.sp){ if(b.sp==='taurus') drawBull(b); else starGlow(ctx, b.x, b.y, b.r, STAR_SHOTS[b.sp].col); return; }
     const e=planetEntry(b.tier);
     if(!e.drawn) renderEntry(e,0);
     if(b.tier===9){ ctx.save(); ctx.translate(b.x,b.y); sunCorona(ctx, e.r, animT); ctx.restore(); }
@@ -2329,11 +2363,16 @@ if('serviceWorker' in navigator){
     if(toast.life<=0){ toast=toastQ.shift()||null; return; }
     ctx.save();
     ctx.globalAlpha=Math.min(1, toast.life*3);
-    ctx.font='20px "Special Elite", monospace';
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillStyle=toast.color;
-    ctx.fillText(toast.text, W/2, 40);
-    if(toast.sub){ ctx.font='14px "Special Elite", monospace'; ctx.fillText(toast.sub, W/2, 64); }
+    // 긴 글은 판 밖으로 잘리지 않게: 두 칸 띄운 곳에서 두 줄로 나누고, 그래도 길면 글씨를 줄임 (2026-12-10)
+    //  한국어는 먼저 바꾼 글로 잼 (나눈 반쪽은 번역표에 없어서)
+    const fit=(t, size, min)=>{ ctx.font=size+'px "Special Elite", monospace'; while(size>min && ctx.measureText(t).width>W-16){ size--; ctx.font=size+'px "Special Elite", monospace'; } };
+    let main=typeof window.T==='function' ? window.T(toast.text) : toast.text, sub=toast.sub;
+    ctx.font='20px "Special Elite", monospace';
+    if(!sub && ctx.measureText(main).width>W-16 && main.indexOf('  ')>0){ const i=main.indexOf('  '); sub=main.slice(i+2).trim(); main=main.slice(0,i); }
+    fit(main, 20, 12); ctx.fillText(main, W/2, 40);
+    if(sub){ fit(sub, toast.sub ? 14 : 16, 11); ctx.fillText(sub, W/2, 64); }
     ctx.restore();
   }
   function drawShield(){
@@ -2394,8 +2433,8 @@ if('serviceWorker' in navigator){
     if(!dusts.length) return;
     ctx.save();
     for(const d of dusts){
-      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=dustTime(d)-(d.age||0)<90 ? 0.25+0.45*Math.abs(Math.sin(animT*9)) : 1, R=DUST_R*tw*(d.shard ? 1.35 : 1);
-      ctx.globalAlpha=0.25*fade; ctx.fillStyle=d.shard ? 'hsl('+Math.round((animT*160+d.t*40)%360)+',90%,65%)' : '#ffd98a';
+      const tw=0.75+0.25*Math.sin(animT*5+d.t*3), fade=dustTime(d)-(d.age||0)<90 ? 0.25+0.45*Math.abs(Math.sin(animT*9)) : 1, R=DUST_R*tw*(d.cs ? 1.5 : d.shard ? 1.35 : 1);
+      ctx.globalAlpha=0.25*fade; ctx.fillStyle=d.cs ? '#7ab8ff' : d.shard ? 'hsl('+Math.round((animT*160+d.t*40)%360)+',90%,65%)' : '#ffd98a';
       ctx.beginPath(); ctx.arc(d.x, d.y, R*1.6, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha=fade;
       ctx.beginPath();

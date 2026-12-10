@@ -219,6 +219,7 @@
     'pb2-ship':v=>PBShip.valid(v),
     'pb2-trophy':v=>v && typeof v==='object' && map(v.n, x=>isInt(x,1e7)) && Array.isArray(v.done) && v.done.length<=50 && v.done.every(x=>typeof x==='string' && x.length<12),
     'pb2-sky':v=>v && typeof v==='object' && isInt(v.lv,10) && isInt(v.bg,10) && Array.isArray(v.deco) && v.deco.length<=10 && v.deco.every(x=>typeof x==='string' && x.length<10),
+    'pb2-cday':v=>typeof v==='string' && /^\d{4}-\d\d-\d\d$/.test(v),
     'pb2-quiz':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.n,10) && isInt(v.ok,10),
     'pb2-today':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.best,1e6) && typeof v.played==='boolean',
     'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
