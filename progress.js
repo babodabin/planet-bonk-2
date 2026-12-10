@@ -91,11 +91,23 @@
       if(!t.played){ const b=el('button','sp-buy',"PLAY TODAY'S GAME"); b.type='button'; b.id='today-btn'; b.style.marginTop='8px'; b.addEventListener('click', ()=>{ close(); todayApi.start(); }); box.appendChild(b); }
       wrap.appendChild(box);
     }
+    { const sh=shower(), box=el('div','dy-row'), top=el('div','dy-top'), s=sh||nextShower();
+      top.append(el('span','','METEOR SHOWER'), el('b','', sh ? 'TODAY!' : showerWhen(s)));
+      box.append(top, el('div','dy-num', sh ? 'The '+s[0]+' are falling today! Every game has more sparkles and rainbow sparkles.' : 'Next: the '+s[0]+'. On those days every game has more sparkles.'));
+      if(sh) box.style.borderColor='#ffd98a';
+      wrap.appendChild(box); }
     // 우주 퀴즈 (2026-12-10): 하루 3문제, 맞히면 ✦ 10
     if(typeof PBSpace!=='undefined' && PBSpace.quizQ){ const qb=el('div','dy-row'); wrap.appendChild(qb); quizBox(qb, s.day); }
     close=JPI.modal('DAILY GOALS', wrap);
   }
 
+  // 진짜 유성우 날 (2026-12-10): 해마다 같은 날짜쯤 별똥별이 많이 떨어짐. 그날 게임은 반짝이·무지개 반짝이가 더 많고 별똥별이 지나감
+  //  [이름, 월, 시작일, 끝일] — 가장 많이 떨어지는 날 앞뒤
+  const SHOWERS=[['QUADRANTIDS',1,2,4],['LYRIDS',4,21,23],['ETA AQUARIIDS',5,5,7],['PERSEIDS',8,11,13],['ORIONIDS',10,20,22],['LEONIDS',11,16,18],['GEMINIDS',12,13,15]];
+  const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  function shower(d){ d=d||new Date(); const m=d.getMonth()+1, day=d.getDate(); return SHOWERS.find(s=>s[1]===m && day>=s[2] && day<=s[3])||null; }
+  function nextShower(d){ d=new Date((d||new Date()).getTime()); for(let i=0;i<370;i++){ d.setDate(d.getDate()+1); const s=shower(d); if(s) return s; } return SHOWERS[0]; }
+  const showerWhen=s=>MON[s[1]-1]+' '+s[2]+'–'+s[3];
   const QUIZ_N=3, QUIZ_DUST=10;
   function quizState(day){ let v=null; try{ v=JSON.parse(localStorage.getItem('pb2-quiz')); }catch(e){} return v && v.day===day ? v : { day, n:0, ok:0 }; }
   function quizBox(box, day){
@@ -289,7 +301,7 @@
     JPI.modal('BACKUP', wrap);
   }
 
-  window.PBDaily = { on, save, label, open, day:()=>state().day, init(fn, today){ earn=fn; todayApi=today||null; state(); } };
+  window.PBDaily = { on, save, label, open, day:()=>state().day, shower:()=>shower(), init(fn, today){ earn=fn; todayApi=today||null; state(); } };
   window.PBTrophy = { add:tadd, check:tcheck, open:topen, count:()=>tstate().done.length, total:TROPHIES.length, init(look){ tlook=look; } };
   window.PBBackup = { open:openBackup, makeCode, readCode };
 })();

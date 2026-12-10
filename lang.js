@@ -244,6 +244,9 @@
     'TWINKLING STARS':'반짝이는 별', 'SHOOTING STARS':'별똥별', 'BLACK HOLE':'블랙홀',
     'The background of your games. Grow MY SKY with Stardust to open more backgrounds and decorations.':'게임 배경이에요. 별가루로 내 하늘을 키우면 배경과 꾸미기가 더 열려요.',
     'MY EARTH':'내 지구',
+    "METEOR SHOWER":"유성우",
+    "TODAY!":"오늘!",
+    "METEOR SHOWER TODAY!  MORE SPARKLES":"오늘은 유성우!  반짝이가 더 많이",
     "Bellatrix":"벨라트릭스",
     "Meissa":"메이사",
     "Saiph":"사이프",
@@ -361,6 +364,7 @@
   const ord=n=>n+'번째';
 
   // ───────── 숫자·이름이 섞인 글 (정규식 → 한국어) ─────────
+  const SHOWER_KO={ QUADRANTIDS:'사분의자리 유성우', LYRIDS:'거문고자리 유성우', 'ETA AQUARIIDS':'물병자리 에타 유성우', PERSEIDS:'페르세우스자리 유성우', ORIONIDS:'오리온자리 유성우', LEONIDS:'사자자리 유성우', GEMINIDS:'쌍둥이자리 유성우' };
   const P=[
     [/^DAILY GOAL\s+✦ (\d+)$/, '오늘의 목표  ✦ $1'],
     [/^🏆 TROPHY!\s+✦ (\d+)$/, '🏆 트로피!  ✦ $1'],
@@ -372,6 +376,9 @@
     [/^NEW: (.+?)\s+✦ (\d+)$/, m=>'새로 만남: '+word(m[1])+'  ✦ '+m[2]],
     [/^2 VISITING (.+) IN NEXT — BONK THEM!$/, m=>'손님 '+single(m[1])+' 둘 — 서로 박치기!'],
     [/^GAME #(\d+)$/, '게임 #$1'],
+    [/^(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) (\d+)–(\d+)$/, m=>(['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].indexOf(m[1])+1)+'월 '+m[2]+'~'+m[3]+'일'],
+    [/^The (QUADRANTIDS|LYRIDS|ETA AQUARIIDS|PERSEIDS|ORIONIDS|LEONIDS|GEMINIDS) are falling today! Every game has more sparkles and rainbow sparkles\.$/, m=>'오늘은 '+SHOWER_KO[m[1]]+'가 떨어져요! 모든 게임에 반짝이와 무지개 반짝이가 더 많이 나와요.'],
+    [/^Next: the (QUADRANTIDS|LYRIDS|ETA AQUARIIDS|PERSEIDS|ORIONIDS|LEONIDS|GEMINIDS)\. On those days every game has more sparkles\.$/, m=>'다음 유성우: '+SHOWER_KO[m[1]]+'. 그날에는 모든 게임에 반짝이가 더 많이 나와요.'],
     [/^Quiz done for today: (\d+) \/ (\d+) right\. New questions tomorrow\.$/, '오늘 퀴즈 끝: $2문제 중 $1개 맞혔어요. 내일 새 문제가 나와요.'],
     [/^The answer: (.+)$/, m=>'정답: '+word(m[1])],
     [/^TODAY'S GAME #(\d+)$/, '오늘의 판 #$1'],

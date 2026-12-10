@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.42';
+var APP_VERSION = '1.43';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-10', '1.43', 'Real meteor shower days! On the days of the big yearly meteor showers (like the Perseids in August and the Geminids in December), every game has shooting stars and more sparkles and rainbow sparkles. DAILY GOALS shows today’s or the next meteor shower.', '진짜 유성우 날! 해마다 큰 유성우가 오는 날(8월 페르세우스자리, 12월 쌍둥이자리 등)에는 모든 게임에 별똥별이 지나가고 반짝이와 무지개 반짝이가 더 많이 나와요. 오늘의 목표(DAILY) 창에 오늘이나 다음 유성우가 나와요.'],
   ['2026-12-10', '1.42', 'New page in MY SPACE: ORION CONSTELLATION (opens with the Orion Nebula). Stars you find light up and join with lines. Find 3 more stars with your telescope: Bellatrix, Meissa and Saiph. Complete Orion for a new trophy (✦ 200).', '내 우주에 새 페이지: 오리온자리 (오리온 성운이 열리면 생겨요). 찾은 별이 빛나고 선으로 이어져요. 망원경으로 별 3개를 더 찾아요: 벨라트릭스·메이사·사이프. 오리온자리를 완성하면 새 트로피 (✦ 200).'],
   ['2026-12-10', '1.41', 'Planets you grew in MY SPACE now have their moons circling them in games too (Mars, Neptune, Uranus, Saturn and Jupiter: one more moon each LV from LV 2). Just for looks: moons do not bump anything.', '내 우주에서 키운 행성은 이제 게임에서도 위성이 둘레를 돌아요 (화성·해왕성·천왕성·토성·목성: LV 2부터 LV마다 하나씩). 보기만 하는 거라 위성은 아무것도 안 부딪혀요.'],
   ['2026-12-10', '1.40', 'Planets shaken by asteroids or space junk no longer shrink when they bump each other: only bonks that come from your shot count. New planets only float up when there is room above the line (if not, maybe a Moon, or nothing). A planet that falls out comes back only where it fits.', '우주돌·우주 쓰레기에 흔들려서 부딪힌 행성은 이제 작아지지 않아요: 내가 쏜 힘으로 이어진 박치기만 돼요. 새 행성은 점선 위에 자리가 있을 때만 떠올라요(없으면 달만, 그것도 없으면 안 생김). 밖으로 빠진 행성도 자리가 있을 때만 돌아와요.'],
