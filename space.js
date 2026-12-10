@@ -286,12 +286,15 @@
   function bonkBonus(t){ return Math.floor((levelOf('p'+t)-1)/2); }
   function shipBonus(id){ return (levelOf(id)-1)*5; }
   function shieldsAt(l){ return l>=8 ? 2 : l>=4 ? 1 : 0; }
+  // 내 지구 쏘기: LV 3 판마다 1번 · LV 6 2번 · LV 10 3번 (LV 10이면 한 번에 행성 3개까지 작게) — 2026-12-10 형
+  function earthShotsAt(l){ return l>=10 ? 3 : l>=6 ? 2 : l>=3 ? 1 : 0; }
   function perk(id){
     if(SHIPS[id]){ const b=shipBonus(id); return 'Bonus: +'+b+' ✦ each time you hit it'+(levelOf(id)<SHIP_MAX ? '. Next: +'+(b+5) : ''); }
     if(!/^p\d$/.test(id)) return '';
     const t=+id[1], l=levelOf(id), cap=Math.floor((maxLv(id)-1)/2), b=bonkBonus(t);
     let s='Bonus: +'+b+' ✦ each '+api.PLANETS[t].name+' bonk'+(b<cap ? '. Next at LV '+(b*2+3) : '');
-    if(id===EARTH){ const n=shieldsAt(l); s+='\nShields each game: '+n+(n<2 ? '. Next at LV '+(n ? 8 : 4) : ''); }
+    if(id===EARTH){ const n=shieldsAt(l); s+='\nShields each game: '+n+(n<2 ? '. Next at LV '+(n ? 8 : 4) : '');
+      const e=earthShotsAt(l); s+='\nEarth shots each game: '+e+(e<3 ? '. Next at LV '+(e===0 ? 3 : e===1 ? 6 : 10) : ''); }
     return s;
   }
   function spend(n){ if(dust<n) return false; dust-=n; dirty=true; save(); return true; }
@@ -902,6 +905,7 @@
     // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
     gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
     addLook, canLook, paintSky, openSky,
+    earthShots:()=>earthShotsAt(levelOf(EARTH)), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true

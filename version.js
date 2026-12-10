@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.33';
+var APP_VERSION = '1.34';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-10', '1.34', 'Your Earth is now a power shot! Grow Earth in MY SPACE to LV 3 and an Earth button appears at the bottom right of the field: tap it and your next shot is your own Earth, which shrinks any planet it hits, whatever kind. LV 3: once a game, LV 6: twice, LV 10: three times and each shot can hit up to 3 planets.', '내 지구가 센 별이 됐어요! 내 우주에서 지구를 LV 3까지 키우면 판 오른쪽 아래에 지구 버튼이 생겨요. 누르면 다음에 쏘는 것이 내 지구이고, 맞힌 행성은 종류와 상관없이 한 단계 작아져요. LV 3: 판마다 1번, LV 6: 2번, LV 10: 3번이고 한 번에 행성 3개까지 맞혀요.'],
   ['2026-12-10', '1.33', 'Harder and fairer: the Sun now joins at LEVEL 15 (was 13) and asteroids start at LEVEL 7 (was 5), a little slower. Solar flares only shake the screen and no longer push your planets. New planets appear only where they can settle above the dashed line. Space junk now appears near the dashed line, away from your pile.', '더 어렵고 공정하게: 태양은 레벨 15부터(전에는 13), 우주돌은 레벨 7부터(전에는 5) 조금 느리게 나와요. 태양 폭풍은 화면만 흔들고 행성을 밀지 않아요. 새 행성은 점선 위에 제대로 자리 잡을 수 있을 때만 생겨요. 우주 쓰레기는 쌓인 행성에서 떨어진 점선 근처에 생겨요.'],
   ['2026-12-09', '1.32', 'The CLOSE button now stays at the bottom of long windows, so you do not have to scroll to find it on small phones. The planet guide opens without a pause on slow phones, and planet looks are prepared ahead so games start smoothly. BACKUP codes now also keep your sound, language and other settings and the first-game tips.', '긴 창에서도 닫기 버튼이 늘 창 아래에 보여서, 작은 폰에서 스크롤해 찾지 않아도 돼요. 느린 폰에서 행성 도감을 열 때 멈칫하지 않고, 행성 모습을 미리 만들어 두어 게임이 부드럽게 시작돼요. 기록 코드에 소리·언어 등 설정과 첫 판 안내 표시도 같이 들어가요.'],
   ['2026-12-09', '1.31', 'Fixed: tapping a GROW or buy button very fast several times could buy twice. Fast repeated taps now count once.', '고침: 키우기·사기 버튼을 아주 빠르게 여러 번 누르면 두 번 사지는 일이 있었어요. 이제 빠르게 계속 눌러도 한 번만 돼요.'],

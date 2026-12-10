@@ -62,6 +62,14 @@
     font-family:inherit; letter-spacing:0.1em; font-size:clamp(12px,3.4vw,15px); }
   #menu-btn:active { color:#000; background:#e8eaea; }
 
+  /* 내 지구 쏘기 버튼 (판 오른쪽 아래). 누르면 다음 발사가 내 지구 — 맞힌 행성은 종류와 상관없이 한 단계 작아짐 */
+  #earth-btn { position:absolute; right:8px; bottom:8px; width:50px; height:50px; padding:0; border-radius:50%; display:none;
+    border:2px solid rgba(122,184,255,0.75); background:rgba(4,8,20,0.55); cursor:pointer; touch-action:none; }
+  #earth-btn canvas { width:34px; height:34px; display:block; margin:auto; }
+  #earth-btn b { position:absolute; right:-6px; top:-8px; min-width:20px; height:20px; border-radius:10px; background:#7ab8ff; color:#04101e;
+    font:700 12px/20px -apple-system,'Segoe UI',sans-serif; text-align:center; }
+  #earth-btn.on { background:rgba(122,184,255,0.3); box-shadow:0 0 14px rgba(122,184,255,0.9); }
+  #earth-btn.empty { opacity:0.35; }
   #launcher {
     position:absolute; left:50%; top:-22px; transform:translateX(-50%);
     width:44px; height:44px; border-radius:50%;
@@ -344,6 +352,7 @@
   <div id="field-area">
     <div id="field-box">
       <canvas id="game"></canvas>
+      <button id="earth-btn" type="button" aria-label="MY EARTH"><canvas width="68" height="68"></canvas><b></b></button>
     </div>
   </div>
   <div id="bottom-bar">
@@ -691,6 +700,13 @@ if('serviceWorker' in navigator){
   }
   function renderQueue(){
     renderShip(false);
+    if(typeof earthArmed!=='undefined' && earthArmed){
+      paintQueuePlanet(launcherBallEl, 4); launcherBallEl.classList.remove('vis');
+      const ln0=document.getElementById('launcher-name'); ln0.textContent='MY EARTH'; ln0.style.color='#7ab8ff';
+      nextQueueEl.innerHTML='';
+      for(let i=0;i<3;i++){ const cv=document.createElement('canvas'); cv.className='q-ball'+(qv[i] ? ' vis' : ''); nextQueueEl.appendChild(cv); paintQueuePlanet(cv, queue[i]); }
+      return;
+    }
     paintQueuePlanet(launcherBallEl, queue[0]);
     launcherBallEl.classList.toggle('vis', !!qv[0]);
     const ln=document.getElementById('launcher-name');
@@ -737,8 +753,8 @@ if('serviceWorker' in navigator){
     try{
       // 소수점은 3자리까지만 (저장 크기를 줄여 폰이 더 빨리·자주 디스크에 씀)
       const r3=v=>Math.round(v*1000)/1000;
-      const slim=balls.map(b=>({ id:b.id, x:r3(b.x), y:r3(b.y), vx:r3(b.vx), vy:r3(b.vy), tier:b.tier, r:r3(b.r), armed:b.armed, dead:b.dead, vis:b.vis?1:0 }));
-      const data={ sv:SAVE_VERSION, seed:gameSeed, rs:rngState, balls:slim, level, popped, until, queue, qv:qv.map(v=>v?1:0), ballSeq, record, fw:W, fh:H, gd:gameDust, sh:shields, sg:shipsThisGame, jk:junk, ev:saveEvents() };
+      const slim=balls.filter(b=>!b.earth).map(b=>({ id:b.id, x:r3(b.x), y:r3(b.y), vx:r3(b.vx), vy:r3(b.vy), tier:b.tier, r:r3(b.r), armed:b.armed, dead:b.dead, vis:b.vis?1:0 }));
+      const data={ sv:SAVE_VERSION, seed:gameSeed, rs:rngState, balls:slim, level, popped, until, queue, qv:qv.map(v=>v?1:0), ballSeq, record, fw:W, fh:H, gd:gameDust, sh:shields, sg:shipsThisGame, el:earthLeft, jk:junk, ev:saveEvents() };
       // 바로 앞 저장본을 남겨 둠 (새 저장이 깨지면 그걸로 되찾음)
       // 앞 저장본은 다섯 번에 한 번만 남김 (매번 두 벌씩 쓰면 저장이 느려짐)
       if(++saveCount%5===1){ const old=localStorage.getItem(SAVE_KEY); if(old && validSave(parseSave(old))) localStorage.setItem(SAVE_KEY+'-prev', old); }
@@ -798,6 +814,7 @@ if('serviceWorker' in navigator){
     // 난수 상태는 맨 마지막에 되돌림 (resetEvents가 난수를 써서 순서가 달라지지 않게)
     if(d.rs) rngState=Number(d.rs)|0; dailyWon=0; shipsThisGame=d.sg||0;
     shields=typeof d.sh==='number' ? d.sh : PBSpace.shields()+PBShip.extraShields();
+    earthLeft=typeof d.el==='number' ? Math.max(0, Math.min(9, d.el|0)) : earthMax(); earthArmed=false; renderEarthBtn();
     ownedThisGame=[]; for(const b of balls) b.vis=b.vis===1 || b.vis===true;
     renderQueue(); updateHUD();
   }
@@ -807,6 +824,7 @@ if('serviceWorker' in navigator){
     balls=[]; particles=[]; pairCooldown.clear();
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
     level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
+    earthLeft=earthMax(); earthArmed=false; renderEarthBtn();
     queue=[]; qv=[]; refillQueue();
     running=true;
     updateHUD();
@@ -820,7 +838,8 @@ if('serviceWorker' in navigator){
     const mag = Math.hypot(dx,dy);
     if(mag<0.001) return;
     const lp = launcherPos();
-    const tier=queue[0], vis=!!qv[0];
+    const earthShot=earthArmed && earthLeft>0;
+    const tier=earthShot ? 4 : queue[0], vis=earthShot ? false : !!qv[0];
     const r=radiusOf(tier);
     // 무게 반영: 같은 힘이라도 무거운 행성은 느리게 출발 (달은 쌩, 태양은 묵직하게)
     const heavy = 1/Math.pow(PLANETS[tier].size, 0.85);
@@ -831,10 +850,10 @@ if('serviceWorker' in navigator){
       x: lp.x, y: lp.y - r,
       vx: dx/mag*v, vy: dy/mag*v,
       tier: tier, r: r,
-      armed: false, dead: false, vis
+      armed: false, dead: false, vis, earth: earthShot ? earthHits() : 0
     });
-    queue.shift(); qv.shift();
-    refillQueue();
+    if(earthShot){ earthLeft--; earthArmed=false; renderEarthBtn(); renderQueue(); }
+    else { queue.shift(); qv.shift(); refillQueue(); }
     onShot(firedBall);
     renderShip(true); launcherShip.classList.add('kick');
     setTimeout(()=>{ renderShip(false); launcherShip.classList.remove('kick'); }, 220);
@@ -910,6 +929,31 @@ if('serviceWorker' in navigator){
   }
   // MY PLANET(지구)을 키우면 생기는 방어막: 행성이 아래로 빠져도 한 번 막아 줌
   let shields=0, shipsThisGame=0;
+  // ───────── 내 지구 쏘기 (2026-12-10 형: "지구가 센 별") ─────────
+  //  내 우주에서 지구를 키우면: LV 3 판마다 1번 · LV 6 2번 · LV 10 3번 (LV 10이면 한 번에 행성 3개까지)
+  //  발사대 오른쪽 아래 지구 버튼을 누르면 다음 발사가 내 지구. 맞힌 행성은 종류와 상관없이 한 단계 작아짐. 판에 쌓이지 않고 사라짐
+  var earthLeft=0, earthArmed=false;   // var: renderQueue가 먼저 불려도 오류 없게
+  const earthMax=()=>(typeof PBSpace!=='undefined' && PBSpace.earthShots ? PBSpace.earthShots() : 0) | 0;
+  const earthHits=()=>(typeof PBSpace!=='undefined' && PBSpace.earthHits ? PBSpace.earthHits() : 1) | 0 || 1;
+  const earthBtn=document.getElementById('earth-btn');
+  let earthPaintedTex=null;
+  function renderEarthBtn(){
+    const max=earthMax();
+    earthBtn.style.display=max>0 && running ? 'block' : 'none';
+    if(!max) return;
+    earthBtn.querySelector('b').textContent=earthLeft;
+    earthBtn.classList.toggle('on', earthArmed);
+    earthBtn.classList.toggle('empty', earthLeft<=0);
+    const tex=gameTexture(4);
+    if(earthPaintedTex!==tex){ earthPaintedTex=tex; planetPainter(earthBtn.querySelector('canvas'), 4, 34, true, tex)(0,0); }
+  }
+  earthBtn.addEventListener('pointerdown', e=>{ e.stopPropagation(); });
+  earthBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(!running || JPI.isOpen() || earthLeft<=0) return;
+    earthArmed=!earthArmed; sound(earthArmed ? 660 : 440, 0.12, 'sine', 0.12);
+    renderEarthBtn(); renderQueue();
+  });
 
   // ───────── 지나가는 우주선 · 후반 방해 요소 ─────────
   let dropIn=3;                   // 몇 번 더 쏘면 위에서 행성이 하나 떨어지는지
@@ -927,7 +971,7 @@ if('serviceWorker' in navigator){
   const BIG_CRUSH=7;   // 이 크기(토성)부터 쓰레기를 부숨
   function riseStep(){
     rising=false;
-    const list=balls.filter(b=>!b.dead && b.armed && b.vx===0 && b.vy===0).sort((a,c)=>a.y-c.y);
+    const list=balls.filter(b=>!b.dead && !b.earth && b.armed && b.vx===0 && b.vy===0).sort((a,c)=>a.y-c.y);
     for(const b of list){
       b.stuck=true;
       if(b.grace>0) b.grace--;
@@ -973,7 +1017,7 @@ if('serviceWorker' in navigator){
   }
   function deadCheck(){
     let low=null; junkHeld=[];
-    const past=balls.filter(b=>!b.dead && b.armed && b.stuck && !(b.grace>0) && b.y+b.r>DEAD_Y());
+    const past=balls.filter(b=>!b.dead && !b.earth && b.armed && b.stuck && !(b.grace>0) && b.y+b.r>DEAD_Y());
     if(past.length){
       const linked=junk.length ? ceilingLinked(balls.filter(b=>!b.dead && b.armed && b.stuck)) : null;
       for(const b of past){
@@ -1212,6 +1256,8 @@ if('serviceWorker' in navigator){
   }
   function eventStep(){
     dustStep();
+    // 쏜 내 지구가 멈추면 사라짐 (판에 쌓이지 않음)
+    for(const b of balls) if(b.earth && !b.dead){ if(Math.hypot(b.vx,b.vy)<0.5){ b.st=(b.st||0)+1; if(b.st>40){ b.dead=true; sparks(b.x, b.y, '#7ab8ff', 14, 2); } } else b.st=0; }
     for(const b of balls) if(b.g<1){ b.g=Math.min(1, b.g+1/45); b.r=radiusOf(b.tier)*(0.25+0.75*b.g); }
     for(const k of junk) if(k.g<1) k.g=Math.min(1, k.g+1/36);
     for(const k of junk){
@@ -1475,7 +1521,7 @@ if('serviceWorker' in navigator){
   // 게임이 끝난 까닭 (점선을 넘은 행성 / 쓰레기에 걸린 행성). 그 행성은 끝난 화면 뒤에서 빨갛게 깜빡임
   let lastLoss=null;
   function endGame(low){
-    running=false; bigText=null; slowMo=0;
+    running=false; bigText=null; slowMo=0; earthArmed=false; renderEarthBtn();
     lastLoss=low ? { b:low, why:low.why==='junk' ? 'junk' : 'line' } : null;
     daily('game', 1); daily('score', popped);
     PBSpace.save(); PBDaily.save();
@@ -1528,7 +1574,7 @@ if('serviceWorker' in navigator){
 
         // 아래로 빠진 행성: 게임을 끝내지 않고 위에서 다시 들어옴 (그만큼 더미가 쌓임)
         //  (2026-12-08: 시험에서 약 3판에 1판이 행성 하나가 빠져서 갑자기 끝남 → 억울함)
-        if(!b.dead && b.y - b.r >= H){ comeBack(b); continue; }
+        if(!b.dead && b.y - b.r >= H){ if(b.earth){ b.dead=true; continue; } comeBack(b); continue; }
       }
 
       for(let i=0;i<balls.length;i++){
@@ -1538,6 +1584,18 @@ if('serviceWorker' in navigator){
           const dx=c.x-a.x, dy=c.y-a.y;
           const dist=Math.hypot(dx,dy), minD=a.r+c.r;
           const popD=minD*POP_RANGE;
+          // 내 지구: 무슨 행성이든 세게(조금이라도 움직이며) 맞히면 그 행성이 한 단계 작아짐. 힘을 다 쓰면 사라짐
+          if((a.earth || c.earth) && !(a.earth && c.earth) && dist<minD*1.02 && Math.hypot(a.vx-c.vx,a.vy-c.vy)>=0.35){
+            const e=a.earth ? a : c, o=a.earth ? c : a, key=e.id+'-'+o.id;
+            if(!pairCooldown.has(key)){
+              pairCooldown.set(key, 20);
+              sparks((a.x+c.x)/2, (a.y+c.y)/2, '#7ab8ff', 18, 2.4); sparks((a.x+c.x)/2, (a.y+c.y)/2, '#ffffff', 6, 1.6);
+              shrink(o); gain(1); e.earth--; JPI.vibrate(20);
+              if(e.earth<=0){ e.dead=true; sparks(e.x, e.y, '#7ab8ff', 14, 2); }
+              levelCheck();
+              if(e.dead || o.dead) continue;
+            }
+          }
 
           // 같은 행성: 충분한 속도로 부딪힐 때만 축소 (가만히 붙어있으면 안 됨 — 원조 방식)
           if(dist<popD && a.tier===c.tier && a.vis && c.vis && Math.hypot(a.vx-c.vx,a.vy-c.vy)>=0.35){
@@ -1548,7 +1606,7 @@ if('serviceWorker' in navigator){
             a.dead=c.dead=true; ownPlanet(a.tier); levelCheck();
             continue;
           }
-          if(dist<popD && a.tier===c.tier){
+          if(dist<popD && a.tier===c.tier && !a.earth && !c.earth){
             const rvx=a.vx-c.vx, rvy=a.vy-c.vy;
             const relSpeed=Math.hypot(rvx,rvy);
             const key=a.id+'-'+c.id;
@@ -2022,6 +2080,7 @@ if('serviceWorker' in navigator){
     if(!e.drawn) renderEntry(e,0);
     if(b.tier===9){ ctx.save(); ctx.translate(b.x,b.y); sunCorona(ctx, e.r, animT); ctx.restore(); }
     ctx.drawImage(e.sprite, b.x-e.ext, b.y-e.ext, e.ext*2, e.ext*2);
+    if(b.earth){ ctx.save(); ctx.strokeStyle='rgba(122,184,255,'+(0.55+0.35*Math.sin(animT*8)).toFixed(2)+')'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+4,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
   }
 
   function drawAim(){
@@ -2118,7 +2177,7 @@ if('serviceWorker' in navigator){
       return;
     }
     const a=0.45+0.3*Math.sin(animT*5);
-    const dy=DEAD_Y(), near=balls.some(b=>b.armed && !(b.grace>0) && b.y+b.r>dy-40);
+    const dy=DEAD_Y(), near=balls.some(b=>b.armed && !b.earth && !(b.grace>0) && b.y+b.r>dy-40);
     ctx.save();
     ctx.strokeStyle=overT>0 ? 'rgba(255,90,80,'+a.toFixed(2)+')' : near ? 'rgba(255,140,120,0.35)' : 'rgba(255,255,255,0.10)';
     ctx.lineWidth=1.5; ctx.setLineDash([8,8]); ctx.beginPath(); ctx.moveTo(6,dy); ctx.lineTo(W-6,dy); ctx.stroke(); ctx.setLineDash([]);
@@ -2337,6 +2396,7 @@ if('serviceWorker' in navigator){
     else { const saved=loadProgress(); if(saved) restoreGame(saved); else newGame(); }
     if(JPI.on('music')!==bgm.isOn()) bgm.toggle();
     if(!demo) discoverAvailable();   // 시범을 보는 중이면 시범이 끝난 뒤에
+    renderEarthBtn();
     // 폰이 저장 공간을 비울 때 기록을 지우지 않도록 요청
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){}
   }
@@ -2359,7 +2419,8 @@ if('serviceWorker' in navigator){
     'Hit Stardust sparkles and passing spacecraft to collect them. Spend Stardust in MY SPACE.',
     'Later levels bring drifting space junk (break it, or it holds planets down), asteroids, black holes (hit the middle 3 times) and solar flares.',
     'The Sun burns up junk and asteroids, and beats a black hole in one go.',
-    'DAILY goals and TROPHIES give extra Stardust and new planet looks. A rare rainbow sparkle gives a new look too.'
+    'DAILY goals and TROPHIES give extra Stardust and new planet looks. A rare rainbow sparkle gives a new look too.',
+    'Grow Earth in MY SPACE (LV 3) to launch your own Earth: tap the Earth button at the bottom right. It shrinks any planet it hits.'
   ];
   function onSettingChange(key, val){
     if(key==='music' && bgm.isOn()!==val) bgm.toggle();
