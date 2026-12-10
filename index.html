@@ -2215,12 +2215,37 @@ if('serviceWorker' in navigator){
       renderEntry(e, animT/PERIOD[t]*e.tex.w);
     }
   }
+  // 위성 (2026-12-10): MY SPACE에서 키운 행성은 게임에서도 작은 위성이 둘레를 돎. 보기만 (부딪히지 않음)
+  //  뒤쪽 반 바퀴는 행성 뒤에, 앞쪽 반 바퀴는 행성 앞에 그림
+  let moonCache=null, moonAt=-1;
+  function moonsOf(t){
+    if(!moonCache || animT-moonAt>2 || animT<moonAt){ moonCache={}; moonAt=animT; }
+    if(!(t in moonCache)) moonCache[t]=typeof PBSpace!=='undefined' && PBSpace.moonCols ? PBSpace.moonCols(t) : [];
+    return moonCache[t];
+  }
+  function drawMoons(b, front){
+    const list=moonsOf(b.tier); if(!list.length || b.r<6) return;
+    for(let i=0;i<list.length;i++){
+      const q=b.r+6+i*4.5, a=animT/(3+i*1.7)*Math.PI*2+i*2.1+b.id*0.7, s=Math.sin(a);
+      // 흐린 궤도선: 뒤쪽 반은 행성 뒤에, 앞쪽 반은 앞에
+      ctx.strokeStyle='rgba(255,255,255,0.13)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(b.x, b.y, q, q*0.35, 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI*2); ctx.stroke();
+      if((s>=0)!==front) continue;
+      const mx=b.x+Math.cos(a)*q, my=b.y+s*q*0.35;
+      ctx.globalAlpha=front ? 1 : 0.7;
+      ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(mx, my, 3.6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle=list[i]; ctx.beginPath(); ctx.arc(mx, my, 2.7, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+  }
   function drawBall(b){
     if(b.sp){ starGlow(ctx, b.x, b.y, b.r, STAR_SHOTS[b.sp].col); return; }
     const e=planetEntry(b.tier);
     if(!e.drawn) renderEntry(e,0);
     if(b.tier===9){ ctx.save(); ctx.translate(b.x,b.y); sunCorona(ctx, e.r, animT); ctx.restore(); }
+    if(!b.earth) drawMoons(b, false);
     ctx.drawImage(e.sprite, b.x-e.ext, b.y-e.ext, e.ext*2, e.ext*2);
+    if(!b.earth) drawMoons(b, true);
     if(b.earth){ ctx.save(); ctx.strokeStyle='rgba(122,184,255,'+(0.55+0.35*Math.sin(animT*8)).toFixed(2)+')'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+4,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
   }
 

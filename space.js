@@ -934,6 +934,8 @@
     // 게임 판·발사대에 쓸 행성 그림: 고른 모습(기본이 아니면)
     gameTex:t=>{ const sk=skinOf('p'+t); return sk ? texFor(solarBody(t), sk) : null; },
     addLook, canLook, paintSky, openSky, quizQ,
+    // 게임에서 행성 둘레를 도는 위성 색 (키운 LV만큼: LV2부터 하나씩)
+    moonCols:t=>(MOONS['p'+t]||[]).slice(0, Math.max(0, levelOf('p'+t)-1)).map(m=>m[1]),
     earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]), earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
     stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
