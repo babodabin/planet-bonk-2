@@ -248,6 +248,7 @@
       lines:[['tau_gam','tau_ald'],['tau_gam','tau_ain'],['tau_ald','tau_zet'],['tau_ain','tau_eln'],['tau_gam','tau_pleia']] }
   ];
   const seasonDone=C=>C.stars.every(st=>!!lv[st.id]);
+  const testLv=()=>{ try{ const v=localStorage.getItem('pb2-test'); return v==='high' ? 2 : v==='low' ? 1 : 0; }catch(e){ return 0; } };
   // 오늘이 그 별자리 생일 기간인지 (염소자리처럼 해를 넘는 기간도 됨)
   function inSeason(C, d){ d=d||new Date(); const v=(d.getMonth()+1)*100+d.getDate(), a=C.from[0]*100+C.from[1], b=C.to[0]*100+C.to[1]; return a<=b ? v>=a && v<=b : v>=a || v<=b; }
   const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -1070,9 +1071,12 @@
     addLook, canLook, paintSky, openSky, quizQ,
     // 게임에서 행성 둘레를 도는 위성 색 (키운 LV만큼: LV2부터 하나씩)
     moonCols:t=>(MOONS['p'+t]||[]).slice(0, Math.max(0, levelOf('p'+t)-1)).map(m=>m[1]),
-    earthShots:()=>earthShotsAt(levelOf(EARTH)), powerStars:()=>['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]).concat(SEASON.filter(seasonDone).map(C=>C.power)), constToday, addConstStar, earthHits:()=>levelOf(EARTH)>=10 ? 3 : 1,
+    // 시험 모드(pb2-test: low/high)면 모든 센 별을 열고 지구 쏘기·방어막을 LOW/HIGH 값으로 (저장된 LV은 그대로)
+    earthShots:()=>testLv() ? (testLv()===2 ? 3 : 1) : earthShotsAt(levelOf(EARTH)),
+    powerStars:()=>testLv() ? ['crab','acen','betel','rigel','belt','trap'].concat(SEASON.map(C=>C.power)) : ['crab','acen','betel','rigel','belt','trap'].filter(id=>!!lv[id]).concat(SEASON.filter(seasonDone).map(C=>C.power)),
+    constToday, addConstStar, earthHits:()=>testLv() ? (testLv()===2 ? 3 : 1) : levelOf(EARTH)>=10 ? 3 : 1,
     skyDeco:()=>skyNow().deco, metShips:()=>ALL_IDS.filter(id=>(ships[id]||0)>0),
-    stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound(), constel:constFound() }), shipBonus, shields:()=>shieldsAt(levelOf(EARTH)),
+    stats:()=>({ ships:shipsMet(), rare:RARE_IDS.filter(id=>ships[id]).length, orion:orionFound(), constel:constFound() }), shipBonus, shields:()=>testLv() ? (testLv()===2 ? 2 : 0) : shieldsAt(levelOf(EARTH)),
     // 우주선을 잡음. 처음이면 true
     catchShip(id){ const first=!ships[id]; ships[id]=(ships[id]||0)+1; dirty=true; return first; }
   };

@@ -1012,7 +1012,9 @@ if('serviceWorker' in navigator){
     ctx.restore();
   }
   const starsOwned=()=>typeof PBSpace!=='undefined' && PBSpace.powerStars ? (PBSpace.powerStars()||[]).filter(id=>STAR_SHOTS[id]) : [];
-  function freshStars(){ const o={}; for(const id of starsOwned()) o[id]=1; return o; }
+  // 시험 모드 (SETTINGS → Test mode, 2026-12-12 형): 모든 센 별·지구 쏘기를 열어 실험. LOW = 하나씩, HIGH = 셋씩
+  const testMode=()=>{ try{ const v=localStorage.getItem('pb2-test'); return v==='low' || v==='high' ? v : ''; }catch(e){ return ''; } };
+  function freshStars(){ const o={}, n=testMode()==='high' ? 3 : 1; for(const id of starsOwned()) o[id]=n; return o; }
   function starGlow(c, x, y, r, col){
     const g=c.createRadialGradient(x,y,0,x,y,r*1.8); g.addColorStop(0,'rgba(255,255,255,0.95)'); g.addColorStop(0.35,'rgba('+col+',0.9)'); g.addColorStop(1,'rgba('+col+',0)');
     c.fillStyle=g; c.beginPath(); c.arc(x,y,r*1.8,0,Math.PI*2); c.fill();
@@ -1275,17 +1277,13 @@ if('serviceWorker' in navigator){
     const r=radiusOf(b.tier);
     sparks(b.x, H-4, PLANETS[b.tier].color, 10, 2);
     const free=(x,y)=>balls.every(o=>o===b || o.dead || Math.hypot(o.x-x,o.y-y)>o.r+r+4) && junk.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r+4);
-    // 떠올라 점선 위에 자리 잡을 수 있는 곳에만 돌아옴. 없으면 달로 돌아오고, 달 자리도 없으면 우주로 사라짐 (형 2026-12-10)
+    // 빠진 행성은 그대로(같은 크기로) 아래에서 다시 떠오름. 자리 잡을 곳이 있으면 거기로, 없어도 그냥 떠오르게 둠
+    //  (2026-12-12 형: 큰 별이 스스로 없어짐 → 달로 바꾸거나 "우주로 사라짐" 하던 것 없앰. "어떻게 할 수 없으면 그냥 올라가게 내버려둬")
     let x=Math.max(r, Math.min(W-r, b.x)), y=H*0.78, ok=free(x,y) && settles(b.tier, x, y);
     for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.7+0.1*rand()); ok=free(x,y) && settles(b.tier, x, y); }
-    if(!ok && b.tier>0){
-      const r0=radiusOf(0), free0=(x,y)=>balls.every(o=>o===b || o.dead || Math.hypot(o.x-x,o.y-y)>o.r+r0+4) && junk.every(k=>Math.hypot(k.x-x,k.y-y)>k.r+r0+4);
-      for(let i=0;i<24 && !ok;i++){ x=r0+rand()*(W-2*r0); y=H*(0.7+0.1*rand()); ok=free0(x,y) && settles(0, x, y); }
-      if(ok) b.tier=0;
-    }
-    if(!ok){ b.dead=true; say({ text:'FELL OUT — LOST IN SPACE', color:'#9fc4ff', life:1.1 }); return; }
-    const rr=radiusOf(b.tier);
-    b.x=x; b.y=y; b.vx=0; b.vy=0; b.r=rr*0.25; b.g=0; b.armed=true; b.grace=600; b.still=0; b.hit=0; b.shk=0;
+    for(let i=0;i<24 && !ok;i++){ x=r+rand()*(W-2*r); y=H*(0.66+0.2*rand()); ok=free(x,y); }
+    if(!ok){ x=W/2; y=H*0.8; }
+    b.x=x; b.y=y; b.vx=0; b.vy=0; b.r=r*0.25; b.g=0; b.armed=true; b.grace=600; b.still=0; b.hit=0; b.shk=0;
     sparks(x, y, PLANETS[b.tier].color, 8, 1.4); sound(300,0.15,'sine',0.1);
     say({ text:'FELL OUT — BACK FROM BELOW', color:'#9fc4ff', life:1.1 });
   }
@@ -1775,8 +1773,9 @@ if('serviceWorker' in navigator){
             if(a.hit>0 || c.hit>0){ a.hit=Math.max(a.hit||0, CHAIN_T); c.hit=Math.max(c.hit||0, CHAIN_T); }
             else if(a.shk>0 || c.shk>0){ a.shk=Math.max(a.shk||0, CHAIN_T); c.shk=Math.max(c.shk||0, CHAIN_T); }
           }
-          // 우주돌·쓰레기에 흔들려서 부딪힌 것만으로는 작아지지 않음 (내가 쏜 힘이 이어진 박치기만) — 형 2026-12-10
-          const shookOnly=(a.shk>0 || c.shk>0) && !(a.hit>0 || c.hit>0);
+          // 내가 쏜 힘이 이어진 박치기만 작아짐. 떠오르다 부딪히거나 우주돌·쓰레기에 흔들려 부딪힌 것은 같은 행성이라도 안 작아짐
+          //  (2026-12-10 흔들림 → 2026-12-12 형: "똑같은 별이라도 부딪혀서 깨지지는 않게, 내가 알아서 깰 수 있게")
+          const shookOnly=!(a.hit>0 || c.hit>0);
           // 같은 행성: 충분한 속도로 부딪힐 때만 축소 (가만히 붙어있으면 안 됨 — 원조 방식)
           if(!shookOnly && dist<popD && a.tier===c.tier && a.vis && c.vis && Math.hypot(a.vx-c.vx,a.vy-c.vy)>=0.35){
             // 손님 짝: 무거워서 세게 못 부딪히니 살짝 닿아도 됨. 둘 다 MY SPACE로 날아감
@@ -1899,7 +1898,7 @@ if('serviceWorker' in navigator){
     ctx.save();
     // 판번호 (문제 생긴 판을 알려줄 때 쓰는 번호)
     ctx.globalAlpha=0.3; ctx.fillStyle='#8a9090'; ctx.font='11px "Special Elite", monospace'; ctx.textAlign='left'; ctx.textBaseline='top';
-    ctx.fillText((todayMode ? "TODAY'S GAME #" : 'GAME #')+gameSeed, 8, 8);
+    ctx.fillText((todayMode ? "TODAY'S GAME #" : 'GAME #')+gameSeed+(testMode() ? ' · TEST '+testMode().toUpperCase() : ''), 8, 8);
     ctx.globalAlpha=0.42;
     ctx.fillStyle='#5e6363';
     ctx.textAlign='center';

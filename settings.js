@@ -120,6 +120,15 @@
       if(onChange) onChange('volume', v);
     });
     vr.append(vn, vb); list.insertBefore(vr, list.children[2]||null);
+    // 시험 모드 (2026-12-12 형): 모든 센 별·지구 쏘기를 열어 실험. 끔 → 스킬 낮게 → 스킬 높게. 다음 판부터
+    const TESTS=['off','low','high'], tlabel={ off:'OFF', low:'SKILLS LOW', high:'SKILLS HIGH' };
+    const tcur=()=>{ try{ const v=localStorage.getItem('pb2-test'); return TESTS.includes(v) ? v : 'off'; }catch(e){ return 'off'; } };
+    const tr=document.createElement('div'); tr.className='jpi-row';
+    const tn=document.createElement('span'); tn.textContent='Test mode (next game)';
+    const tb=document.createElement('button'); tb.className='jpi-toggle';
+    const trender=()=>{ tb.textContent=tlabel[tcur()]; tb.classList.toggle('on', tcur()!=='off'); };
+    tb.addEventListener('click', ()=>{ const v=TESTS[(TESTS.indexOf(tcur())+1)%TESTS.length]; try{ if(v==='off') localStorage.removeItem('pb2-test'); else localStorage.setItem('pb2-test', v); }catch(e){} trender(); if(onChange) onChange('test', v); });
+    trender(); tr.append(tn, tb); list.appendChild(tr);
     // 언어: 영어 / 한국어. 바꾸면 화면을 다시 불러옴 (lang.js가 글자를 바꿈, 2026-12-08)
     const lr=document.createElement('div'); lr.className='jpi-row';
     const ln=document.createElement('span'); ln.textContent='Language';
