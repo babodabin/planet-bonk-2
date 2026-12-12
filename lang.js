@@ -394,6 +394,7 @@
     [/^🏆 TROPHY!\s+✦ (\d+)$/, '🏆 트로피!  ✦ $1'],
     [/^🏆 (.+)$/, m=>'🏆 '+tr(m[1])],
     [/^SHIELD!\s+(\d+) LEFT$/, '방어막!  $1개 남음'],
+    [/^(.+) CROSSED THE LINE — THE SHIELD TOOK IT$/, m=>{ const n=single(m[1]), c=n.charCodeAt(n.length-1), j=c>=0xAC00 && c<=0xD7A3 && (c-0xAC00)%28!==0; return n+(j ? '이' : '가')+' 점선을 넘어서 방어막이 가져갔어요'; }],
     [/^\+(\d+) SPACE JUNK$/, '+ 우주 쓰레기 $1개'],
     [/^(\d+) BLACK HOLES$/, '블랙홀 $1개'],
     [/^BLACK HOLE HIT!\s+(\d+) MORE$/, '블랙홀 명중!  $1번 더'],

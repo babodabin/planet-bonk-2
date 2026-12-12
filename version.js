@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.47';
+var APP_VERSION = '1.48';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-12', '1.48', 'When a shield saves you, you now see what happened: the planet that crossed the line is wrapped in a blue bubble and floats away, and the message says which planet the shield took. Messages in games now have a dark backing so they are easy to read over planets.', '방어막이 막아 줄 때 무슨 일인지 보여요: 점선을 넘은 행성이 파란 방울에 싸여 사라지고, 어느 행성을 방어막이 가져갔는지 글로 알려 줘요. 게임 속 알림 글 뒤에 어두운 띠가 생겨서 행성 위에서도 잘 읽혀요.'],
   ['2026-12-12', '1.47', 'Only bonks that come from your shot shrink planets now: planets that bump while floating up or get shaken never shrink by themselves. A planet that falls out always comes back from below as the same planet (it no longer turns into a Moon or gets lost). New in SETTINGS: Test mode (SKILLS LOW / HIGH) opens every power star and Earth shot from the next game.', '이제 내가 쏜 힘으로 이어진 박치기만 행성이 작아져요: 떠오르다 부딪히거나 흔들려 부딪힌 행성은 같은 행성이라도 저절로 안 작아져요. 밖으로 빠진 행성은 늘 같은 행성 그대로 아래에서 다시 떠올라요 (달로 바뀌거나 사라지지 않아요). SETTINGS에 새로: 시험 모드 (스킬 낮게 / 높게) — 다음 판부터 모든 센 별과 지구 쏘기를 써 볼 수 있어요.'],
   ['2026-12-11', '1.46', 'Star patterns now follow birthday star signs: TAURUS comes from April 20 to May 20 (not January). Its card also tells you when to see it in the night sky.', '별자리가 이제 생일 별자리 날짜를 따라가요: 황소자리는 1월이 아니라 4월 20일~5월 20일에 나와요. 카드에 밤하늘에서 잘 보이는 때도 같이 적었어요.'],
   ['2026-12-10', '1.45', 'Coming in January: TAURUS, the first star pattern of the month! In January a blue star sparkle appears in games: hit it to find a star of Taurus (one a day). Find all 6 to get a new power star, BULL CHARGE. Long messages in games now fit on screen.', '1월에 시작: 이달의 별자리 첫 번째, 황소자리! 1월에는 게임에 파란 별자리 반짝이가 나와요: 맞히면 황소자리 별을 하나 찾아요 (하루에 하나). 6개를 다 모으면 새 센 별 "황소 돌진"을 얻어요. 게임 속 긴 글이 이제 화면 밖으로 잘리지 않아요.'],

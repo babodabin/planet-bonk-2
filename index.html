@@ -1163,8 +1163,10 @@ if('serviceWorker' in navigator){
       overT=0;
     }
     if(shields>0){
+      // 방어막: 점선을 넘은 맨 아래 행성을 가져가서 게임이 안 끝남. 무엇이 왜 사라졌는지 크게 보여 줌 (2026-12-12 형)
+      ghosts.push({ x:low.x, y:low.y, tier:low.tier, t:0 });
       shields--; low.dead=true; balls=balls.filter(b=>!b.dead);
-      say({ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', color:'#7ab8ff', life:1.2 });
+      say({ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', sub:PLANETS[low.tier].name.toUpperCase()+' CROSSED THE LINE — THE SHIELD TOOK IT', color:'#7ab8ff', life:2.4 });
       sparks(low.x, low.y, '#7ab8ff', 14, 2.2); sound(300, 0.35, 'sine', 0.18); JPI.vibrate(50);
       return false;
     }
@@ -1178,7 +1180,7 @@ if('serviceWorker' in navigator){
   // 별가루 반짝이: 판 위에 떠다니고, 움직이는 행성으로 맞혀야 모임. 쏠 때마다 left가 줄어 0이면 사라짐
   //  - 몇 번 쏠 때마다 하나씩 생김 (판 위에 최대 3개)
   //  - 우주 쓰레기·우주돌을 부수면 그 자리에 떨어짐
-  let dusts=[], dustIn=3, pops=[];
+  let dusts=[], dustIn=3, pops=[], ghosts=[];
   // 일식 (2026-12-10): 아주 가끔(판마다 많아야 1번) 달이 태양 앞을 지나감. 12초 동안 하늘이 어두워지고 반짝이가 계속 생김(최대 6개)
   //  행성은 어두워지지 않음(배경만). 쏜 횟수로 오며, 나갔다 와도 그대로
   const ECL_T=720;
@@ -1243,7 +1245,7 @@ if('serviceWorker' in navigator){
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
     levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null; toastQ=[];
-    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[];
+    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[]; ghosts=[];
     ecl=null; eclIn=30+Math.floor(rand()*50);
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
@@ -2370,8 +2372,15 @@ if('serviceWorker' in navigator){
     let main=typeof window.T==='function' ? window.T(toast.text) : toast.text, sub=toast.sub;
     ctx.font='20px "Special Elite", monospace';
     if(!sub && ctx.measureText(main).width>W-16 && main.indexOf('  ')>0){ const i=main.indexOf('  '); sub=main.slice(i+2).trim(); main=main.slice(0,i); }
-    fit(main, 20, 12); ctx.fillText(main, W/2, 40);
-    if(sub){ fit(sub, toast.sub ? 14 : 16, 11); ctx.fillText(sub, W/2, 64); }
+    // 뒤에 어두운 띠: 행성이 쌓인 위에서도 글이 잘 보이게 (2026-12-12)
+    fit(main, 20, 12); const fm=ctx.font, wm=ctx.measureText(main).width;
+    let fs='', ws=0; if(sub){ fit(sub, toast.sub ? 14 : 16, 11); fs=ctx.font; ws=ctx.measureText(sub).width; }
+    const bw=Math.min(W-4, Math.max(wm, ws)+20), bh=sub ? 56 : 32;
+    ctx.save(); ctx.globalAlpha*=0.62; ctx.fillStyle='#000'; ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(W/2-bw/2, 24, bw, bh, 10); else ctx.rect(W/2-bw/2, 24, bw, bh);
+    ctx.fill(); ctx.restore();
+    ctx.font=fm; ctx.fillText(main, W/2, 40);
+    if(sub){ ctx.font=fs; ctx.fillText(sub, W/2, 64); }
     ctx.restore();
   }
   function drawShield(){
@@ -2427,6 +2436,20 @@ if('serviceWorker' in navigator){
     ctx.fillStyle='#ffcf5a'; ctx.beginPath(); ctx.arc(sx,sy,R,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='#07070c'; ctx.beginPath(); ctx.arc(mx,sy,R*1.02,0,Math.PI*2); ctx.fill();
     ctx.restore();
+  }
+  // 방어막이 가져간 행성: 그 자리에서 파란 방울에 싸여 커지며 사라짐 (약 1.2초)
+  function drawGhosts(){
+    if(!ghosts.length) return;
+    ctx.save();
+    for(const g of ghosts){
+      g.t++; const k=g.t/72, e=planetEntry(g.tier); if(!e.drawn) renderEntry(e,0);
+      ctx.globalAlpha=Math.max(0,1-k); const s=1+0.35*k;
+      ctx.drawImage(e.sprite, g.x-e.ext*s, g.y-e.ext*s, e.ext*2*s, e.ext*2*s);
+      ctx.strokeStyle='#7ab8ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(g.x, g.y, e.r*(1.1+0.6*k)+4, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle='rgba(122,184,255,'+(0.18*(1-k)).toFixed(3)+')'; ctx.fill();
+    }
+    ctx.restore();
+    ghosts=ghosts.filter(g=>g.t<72);
   }
   function drawDusts(){
     if(!dusts.length) return;
@@ -2580,6 +2603,7 @@ if('serviceWorker' in navigator){
         drawVisitors();
         drawFlyer();
         drawDemo();
+        drawGhosts();
         drawParticles();
         drawPops();
         drawLevelFlash();
