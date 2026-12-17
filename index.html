@@ -846,6 +846,7 @@ if('serviceWorker' in navigator){
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
     level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
     todayMode=pendingToday; pendingToday=false;
+    if(shields>0) say({ text:'SHIELD ×'+shields+' READY', sub:'EACH SHIELD TAKES AWAY ONE PLANET STUCK ON THE LINE', color:'#9fd0ff', life:2.2 });
     cst=PBSpace.constToday ? PBSpace.constToday() : null; cstIn=10+Math.floor(rand()*15);
     if(cst) say({ text:cst.name+' STARS ARE OUT!  FIND THE BLUE SPARKLE', color:'#9fc4ff', life:1.8 });
     shower=PBDaily.shower ? PBDaily.shower() : null;
@@ -1164,9 +1165,12 @@ if('serviceWorker' in navigator){
     }
     if(shields>0){
       // 방어막: 점선을 넘은 맨 아래 행성을 가져가서 게임이 안 끝남. 무엇이 왜 사라졌는지 크게 보여 줌 (2026-12-12 형)
+      //  (2026-12-18 형: 글자나 특별한 움직임이 있어야 알 수 있음 → 크게·화려하게: 잠깐 느려지고, 줄이 파랗게 번쩍, 행성이 파란 방울에 싸여 떠오르다 터짐, 가운데 큰 글씨)
       ghosts.push({ x:low.x, y:low.y, tier:low.tier, t:0 });
       shields--; low.dead=true; balls=balls.filter(b=>!b.dead);
-      say({ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', sub:PLANETS[low.tier].name.toUpperCase()+' CROSSED THE LINE — THE SHIELD TOOK IT', color:'#7ab8ff', life:2.4 });
+      shieldFlash=1; slowMo=40;
+      bigText={ text:'SHIELD!', sub:PLANETS[low.tier].name.toUpperCase()+' WAS ON THE LINE — SAVED!', life:1.8, col:'#9fd0ff' };
+      say({ text:shields>0 ? 'SHIELD!  '+shields+' LEFT' : 'SHIELD!  NONE LEFT', color:'#7ab8ff', life:2.4 });
       sparks(low.x, low.y, '#7ab8ff', 14, 2.2); sound(300, 0.35, 'sine', 0.18); JPI.vibrate(50);
       return false;
     }
@@ -1180,7 +1184,7 @@ if('serviceWorker' in navigator){
   // 별가루 반짝이: 판 위에 떠다니고, 움직이는 행성으로 맞혀야 모임. 쏠 때마다 left가 줄어 0이면 사라짐
   //  - 몇 번 쏠 때마다 하나씩 생김 (판 위에 최대 3개)
   //  - 우주 쓰레기·우주돌을 부수면 그 자리에 떨어짐
-  let dusts=[], dustIn=3, pops=[], ghosts=[];
+  let dusts=[], dustIn=3, pops=[], ghosts=[], shieldFlash=0;
   // 일식 (2026-12-10): 아주 가끔(판마다 많아야 1번) 달이 태양 앞을 지나감. 12초 동안 하늘이 어두워지고 반짝이가 계속 생김(최대 6개)
   //  행성은 어두워지지 않음(배경만). 쏜 횟수로 오며, 나갔다 와도 그대로
   const ECL_T=720;
@@ -1245,7 +1249,7 @@ if('serviceWorker' in navigator){
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
     levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null; toastQ=[];
-    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[]; ghosts=[];
+    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[]; ghosts=[]; shieldFlash=0;
     ecl=null; eclIn=30+Math.floor(rand()*50);
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
@@ -1668,7 +1672,11 @@ if('serviceWorker' in navigator){
     ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.globalAlpha=Math.min(1, bigText.life*2);
     const pop=1+Math.max(0, bigText.life-1.45)*1.2;
-    fitText(bigText.text, W/2, H*0.62, Math.round(Math.min(W*0.1,40)*pop), '#ffd98a');
+    // 뒤에 어두운 띠 (행성이 쌓인 위에서도 잘 읽히게)
+    ctx.save(); ctx.globalAlpha*=0.55; ctx.fillStyle='#000'; ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(10, H*0.62-30, W-20, 80, 12); else ctx.rect(10, H*0.62-30, W-20, 80);
+    ctx.fill(); ctx.restore();
+    fitText(bigText.text, W/2, H*0.62, Math.round(Math.min(W*0.1,40)*pop), bigText.col||'#ffd98a');
     fitText(bigText.sub, W/2, H*0.62+38, 15, '#e8eaea');
     ctx.restore();
   }
@@ -2388,9 +2396,9 @@ if('serviceWorker' in navigator){
     ctx.save();
     // 방어막: 왼쪽 아래 파란 점 = 남은 개수 (점선을 넘어 끝날 때 한 번 막아 줌). 바닥 파란 줄은 없앰 (바닥으로 빠져도 이제 안 끝나서 헷갈림)
     ctx.fillStyle='rgba(122,184,255,0.8)';
-    for(let i=0;i<shields;i++){ ctx.beginPath(); ctx.arc(14+i*14, H-14, 4, 0, Math.PI*2); ctx.fill(); }
-    ctx.font='11px "Special Elite", monospace'; ctx.textAlign='left'; ctx.textBaseline='middle';
-    ctx.fillText('SHIELD', 10+shields*14, H-13);
+    for(let i=0;i<shields;i++){ ctx.beginPath(); ctx.arc(15+i*16, H-15, 6, 0, Math.PI*2); ctx.fill(); }
+    ctx.font='14px "Special Elite", monospace'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText('SHIELD', 12+shields*16, H-14);
     ctx.restore();
   }
   // 바닥에 가까워 위험한 행성은 붉은 테두리로 알려줌
@@ -2437,19 +2445,33 @@ if('serviceWorker' in navigator){
     ctx.fillStyle='#07070c'; ctx.beginPath(); ctx.arc(mx,sy,R*1.02,0,Math.PI*2); ctx.fill();
     ctx.restore();
   }
-  // 방어막이 가져간 행성: 그 자리에서 파란 방울에 싸여 커지며 사라짐 (약 1.2초)
+  // 방어막이 가져간 행성: 줄이 파랗게 번쩍이고, 행성이 파란 방울에 싸여 커지며 떠오르다가 반짝이로 터짐 (약 1.6초)
+  const GHOST_T=96;
   function drawGhosts(){
+    if(shieldFlash>0){
+      shieldFlash=Math.max(0, shieldFlash-0.012);
+      ctx.save(); const y=DEAD_Y(), a=shieldFlash;
+      ctx.fillStyle='rgba(90,160,255,'+(0.10*a).toFixed(3)+')'; ctx.fillRect(0,0,W,H);
+      const g=ctx.createLinearGradient(0,y-26,0,y+26); g.addColorStop(0,'rgba(122,184,255,0)'); g.addColorStop(0.5,'rgba(160,210,255,'+(0.75*a).toFixed(3)+')'); g.addColorStop(1,'rgba(122,184,255,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,y-26,W,52); ctx.restore();
+    }
     if(!ghosts.length) return;
     ctx.save();
     for(const g of ghosts){
-      g.t++; const k=g.t/72, e=planetEntry(g.tier); if(!e.drawn) renderEntry(e,0);
-      ctx.globalAlpha=Math.max(0,1-k); const s=1+0.35*k;
-      ctx.drawImage(e.sprite, g.x-e.ext*s, g.y-e.ext*s, e.ext*2*s, e.ext*2*s);
-      ctx.strokeStyle='#7ab8ff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(g.x, g.y, e.r*(1.1+0.6*k)+4, 0, Math.PI*2); ctx.stroke();
-      ctx.fillStyle='rgba(122,184,255,'+(0.18*(1-k)).toFixed(3)+')'; ctx.fill();
+      g.t++; const k=g.t/GHOST_T, e=planetEntry(g.tier); if(!e.drawn) renderEntry(e,0);
+      const y=g.y-34*Math.sin(Math.min(1,k)*Math.PI/2), s=1+0.6*k, R=e.r*s*1.18+6;
+      ctx.globalAlpha=Math.max(0,1-k*k);
+      ctx.drawImage(e.sprite, g.x-e.ext*s, y-e.ext*s, e.ext*2*s, e.ext*2*s);
+      // 방울: 안쪽은 옅은 파랑, 위쪽에 빛 반사
+      const bg=ctx.createRadialGradient(g.x-R*0.3, y-R*0.35, R*0.05, g.x, y, R); bg.addColorStop(0,'rgba(255,255,255,0.45)'); bg.addColorStop(0.35,'rgba(150,200,255,0.18)'); bg.addColorStop(1,'rgba(90,160,255,0.35)');
+      ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(g.x, y, R, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#9fd0ff'; ctx.lineWidth=3; ctx.stroke();
+      // 퍼져 나가는 파란 고리
+      ctx.globalAlpha=Math.max(0,1-k)*0.8; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(g.x, g.y, e.r*(1.2+2.2*k)+6, 0, Math.PI*2); ctx.stroke();
+      if(g.t===GHOST_T-2){ sparks(g.x, y, '#9fd0ff', 30, 3.2); sparks(g.x, y, '#ffffff', 14, 2.4); sound(880,0.25,'sine',0.14); }
     }
     ctx.restore();
-    ghosts=ghosts.filter(g=>g.t<72);
+    ghosts=ghosts.filter(g=>g.t<GHOST_T);
   }
   function drawDusts(){
     if(!dusts.length) return;
