@@ -617,6 +617,10 @@ if('serviceWorker' in navigator){
   // ───────── 게임 상태 ─────────
   let balls=[], particles=[];
   let level=1, popped=0, until=5, record=0;
+  // 시험 판 ('' | 'low' | 'high'): 판을 시작할 때 정하고 저장에도 남김. 시험 판의 점수·별가루·트로피·목표·모은 것은 진짜 기록에 안 들어감 (형 2026-12-22)
+  //  오늘의 판은 시험 모드를 켜도 늘 보통 판
+  let testGame='';
+  function setTestGame(v){ testGame=v==='low' || v==='high' ? v : ''; if(PBSpace.setTest) PBSpace.setTest(testGame); }
   let queue=[];          // queue[0]=발사대, [1..3]=NEXT (행성 tier 번호)
   let qv=[];             // queue와 같은 자리: true면 손님 행성 (금색 테두리, 둘을 박치기하면 MY SPACE로)
   let running=false;
@@ -753,6 +757,7 @@ if('serviceWorker' in navigator){
     catch(e){ return []; }
   }
   function saveScore(){
+    if(testGame) return;
     try{
       localStorage.setItem('pb2-record', String(record));
       localStorage.setItem('pb2-last', JSON.stringify({ s: popped, l: level }));
@@ -772,7 +777,7 @@ if('serviceWorker' in navigator){
       // 소수점은 3자리까지만 (저장 크기를 줄여 폰이 더 빨리·자주 디스크에 씀)
       const r3=v=>Math.round(v*1000)/1000;
       const slim=balls.filter(b=>!b.earth).map(b=>({ id:b.id, x:r3(b.x), y:r3(b.y), vx:r3(b.vx), vy:r3(b.vy), tier:b.tier, r:r3(b.r), armed:b.armed, dead:b.dead, vis:b.vis?1:0 }));
-      const data={ sv:SAVE_VERSION, seed:gameSeed, rs:rngState, balls:slim, level, popped, until, queue, qv:qv.map(v=>v?1:0), ballSeq, record, fw:W, fh:H, gd:gameDust, sh:shields, sg:shipsThisGame, el:earthLeft, sl:spLeft, td:todayMode?1:0, jk:junk, ev:saveEvents() };
+      const data={ sv:SAVE_VERSION, seed:gameSeed, rs:rngState, balls:slim, level, popped, until, queue, qv:qv.map(v=>v?1:0), ballSeq, record, fw:W, fh:H, gd:gameDust, sh:shields, sg:shipsThisGame, el:earthLeft, sl:spLeft, td:todayMode?1:0, tm:testGame, jk:junk, ev:saveEvents() };
       // 바로 앞 저장본을 남겨 둠 (새 저장이 깨지면 그걸로 되찾음)
       // 앞 저장본은 다섯 번에 한 번만 남김 (매번 두 벌씩 쓰면 저장이 느려짐)
       if(++saveCount%5===1){ const old=localStorage.getItem(SAVE_KEY); if(old && validSave(parseSave(old))) localStorage.setItem(SAVE_KEY+'-prev', old); }
@@ -829,6 +834,10 @@ if('serviceWorker' in navigator){
     pairCooldown.clear(); running=true;
     gameSeed=Number(d.seed)||0; if(!gameSeed) newSeed();
     todayMode=d.td===1; shower=PBDaily.shower ? PBDaily.shower() : null; cst=PBSpace.constToday ? PBSpace.constToday() : null;
+    setTestGame(d.tm);
+    // v1.51까지의 저장에는 시험 판 표시가 없음: 아직 못 모은 센 별이 들어 있으면 시험 판이었던 것
+    if(d.tm===undefined && d.sl && typeof d.sl==='object'){ const own=starsOwned(); if(Object.keys(d.sl).some(id=>STAR_SHOTS[id] && !own.includes(id))) setTestGame(Object.values(d.sl).some(n=>n>1) ? 'high' : 'low'); }
+    if(testGame) cst=null;
     resetEvents(); restoreJunk(d.jk); restoreEvents(d.ev); gameDust=d.gd||0;
     // 난수 상태는 맨 마지막에 되돌림 (resetEvents가 난수를 써서 순서가 달라지지 않게)
     if(d.rs) rngState=Number(d.rs)|0; dailyWon=0; shipsThisGame=d.sg||0;
@@ -843,16 +852,18 @@ if('serviceWorker' in navigator){
   }
 
   function newGame(){
+    setTestGame(pendingToday ? '' : testMode());
     lastLoss=null;
     balls=[]; particles=[]; pairCooldown.clear();
     newSeed(); resetEvents(); gameDust=0; dailyWon=0; shipsThisGame=0; shields=PBSpace.shields()+PBShip.extraShields();
     level=1; popped=0; until=quotaFor(1); ownedThisGame=[]; bigText=null; slowMo=0; softSeen.clear();
     todayMode=pendingToday; pendingToday=false;
     if(shields>0) say({ text:'SHIELD ×'+shields+' READY', sub:'EACH SHIELD TAKES AWAY ONE PLANET STUCK ON THE LINE', color:'#9fd0ff', life:2.2 });
-    cst=PBSpace.constToday ? PBSpace.constToday() : null; cstIn=10+Math.floor(rand()*15);
+    cst=!testGame && PBSpace.constToday ? PBSpace.constToday() : null; cstIn=10+Math.floor(rand()*15);
     if(cst) say({ text:cst.name+' STARS ARE OUT!  FIND THE BLUE SPARKLE', color:'#9fc4ff', life:1.8 });
     shower=PBDaily.shower ? PBDaily.shower() : null;
     if(shower) say({ text:'METEOR SHOWER TODAY!  MORE SPARKLES', color:'#ffd98a', life:1.8 });
+    if(testGame) say({ text:'TEST GAME', sub:'NOTHING HERE COUNTS: NO RECORD, STARDUST OR TROPHIES', color:'#ffb45c', life:2.4 });
     earthLeft=earthMax(); earthArmed=false; spLeft=freshStars(); spArmed=null; renderEarthBtn();
     queue=[]; qv=[]; refillQueue();
     running=true;
@@ -949,14 +960,14 @@ if('serviceWorker' in navigator){
     if(toastQ.length>3) toastQ.shift();
     toast.life=Math.min(toast.life, 0.6);   // 기다리는 알림이 있으면 지금 것은 조금 빨리 넘김
   }
-  function gain(n){ gameDust+=n; PBSpace.earn(n); daily('dust', n); }
+  function gain(n){ if(testGame) return; gameDust+=n; PBSpace.earn(n); daily('dust', n); }
   // 콤보 (2026-12-10): 한 번 쏜 뒤 다음 발사 전까지 박치기가 두 번 이상 이어지면 COMBO ×n — 점수 +n, 별가루 +n
   //  (공짜 도움을 없앤 대신, 잘 겨눈 사람이 받는 도움)
   let comboN=0;
   function comboHit(x, y){
     comboN++;
     if(comboN<2) return;
-    popped+=comboN; if(popped>record) record=popped; gain(comboN);
+    popped+=comboN; if(popped>record && !testGame) record=popped; gain(comboN);
     pops.push({ x, y:y-18, text:'COMBO ×'+comboN+'  +'+comboN, life:1.4, big:true });
     sound(700+comboN*120, 0.18, 'sine', 0.14); JPI.vibrate(15);
     trophy('combo', 1);
@@ -966,6 +977,7 @@ if('serviceWorker' in navigator){
   // 매일 목표에 알림. 깬 목표가 있으면 위쪽에 잠깐 표시
   let dailyWon=0;
   function daily(kind, v){
+    if(testGame) return;
     const won=PBDaily.on(kind, v);
     if(won){ dailyWon+=won; say({ text:'DAILY GOAL  ✦ '+won, color:'#9fe0a6', life:1.4 }); sound(990, 0.3, 'sine', 0.16); }
     if(kind==='bonk') trophy('bonk');
@@ -977,6 +989,7 @@ if('serviceWorker' in navigator){
   function lookNews(){ if(window.PBLookNews) for(const L of PBLookNews.take()) lookToast(L); }
   // 트로피(업적): kind가 있으면 그 수를 더하고, 없으면 지금 상태만 봄. 새로 깨면 위쪽에 알림
   function trophy(kind, v){
+    if(testGame) return;
     const got=kind ? PBTrophy.add(kind, v||1) : PBTrophy.check();
     if(!got.length) return;
     const t=got[got.length-1];
@@ -1059,7 +1072,7 @@ if('serviceWorker' in navigator){
   const starsOwned=()=>typeof PBSpace!=='undefined' && PBSpace.powerStars ? (PBSpace.powerStars()||[]).filter(id=>STAR_SHOTS[id]) : [];
   // 시험 모드 (SETTINGS → Test mode, 2026-12-12 형): 모든 센 별·지구 쏘기를 열어 실험. LOW = 하나씩, HIGH = 셋씩
   const testMode=()=>{ try{ const v=localStorage.getItem('pb2-test'); return v==='low' || v==='high' ? v : ''; }catch(e){ return ''; } };
-  function freshStars(){ const o={}, n=testMode()==='high' ? 3 : 1; for(const id of starsOwned()) o[id]=n; return o; }
+  function freshStars(){ const o={}, n=testGame==='high' ? 3 : 1; for(const id of starsOwned()) o[id]=n; return o; }
   function starGlow(c, x, y, r, col){
     const g=c.createRadialGradient(x,y,0,x,y,r*1.8); g.addColorStop(0,'rgba(255,255,255,0.95)'); g.addColorStop(0.35,'rgba('+col+',0.9)'); g.addColorStop(1,'rgba('+col+',0)');
     c.fillStyle=g; c.beginPath(); c.arc(x,y,r*1.8,0,Math.PI*2); c.fill();
@@ -1277,8 +1290,8 @@ if('serviceWorker' in navigator){
       if(d.got){
         gain(d.v); sparks(d.x, d.y, '#ffd98a', 12, 2); sound(1250, 0.12, 'sine', 0.1); trophy('spark');
         pops.push({ x:d.x, y:d.y, text:'+'+d.v+' ✦', life:1 });
-        if(d.shard){ const L=PBSpace.addLook && PBSpace.addLook(); if(L){ sparks(d.x, d.y, '#c9a0ff', 18, 2.4); lookToast(L); } }
-        if(d.cs){
+        if(d.shard && !testGame){ const L=PBSpace.addLook && PBSpace.addLook(); if(L){ sparks(d.x, d.y, '#c9a0ff', 18, 2.4); lookToast(L); } }
+        if(d.cs && !testGame){
           const r=PBSpace.addConstStar && PBSpace.addConstStar(); cst=null;
           if(r){ sparks(d.x, d.y, '#9fc4ff', 24, 2.8); sound(990,0.3,'sine',0.15);
             say({ text:'NEW STAR: '+r.star+'  ('+r.cname+' '+r.n+'/'+r.total+')', color:'#9fc4ff', life:2 });
@@ -1569,13 +1582,13 @@ if('serviceWorker' in navigator){
     const f=flyer, dustN=(PBSpace.isRare(f.id) ? 40 : f.id==='halley' ? 25 : 15)+PBSpace.shipBonus(f.id);
     flyer=null;
     const pts=PBShip.catchPoints();
-    popped+=pts; if(popped>record) record=popped;
+    popped+=pts; if(popped>record && !testGame) record=popped;
     gain(dustN);
     say({ text:'+'+pts+'  ·  ✦ '+dustN, color:'#ffd98a', life:1 });
     sparks(f.x, f.y, '#ffd98a', 8, 1.6);
     sound(920, 0.25, 'sine', 0.16); JPI.vibrate(20);
     shipsThisGame++; daily('ship', 1); daily('ship1', shipsThisGame);
-    if(PBSpace.catchShip(f.id)){
+    if(!testGame && PBSpace.catchShip(f.id)){
       if(JPI.on('cards')) PBSpace.shipCard(f.id);
       else say({ text:'NEW: '+PBSpace.SHIPS[f.id].name.toUpperCase()+'  ✦ '+dustN, color:'#ffd98a', life:1.6 });
     }
@@ -1585,7 +1598,7 @@ if('serviceWorker' in navigator){
   // ───────── 규칙: 같은 행성 → 한 단계 축소, 달끼리 → 소멸 ─────────
   function shrink(b){
     popped++; until--; b.vis=false;
-    if(popped>record) record=popped;
+    if(popped>record && !testGame) record=popped;
     if(b.tier===0){
       burst(b);
       b.dead=true;
@@ -1759,7 +1772,8 @@ if('serviceWorker' in navigator){
       +(dailyWon>0 ? '<div class="go-sub" style="color:#9fe0a6">DAILY GOAL ✦ '+dailyWon+'</div>' : '')
       +(todayMode ? '<div class="go-sub" style="color:#9fe0ff">TODAY\'S GAME · BEST TODAY '+todayBest(popped)+'</div>' : '')
       +(lastLoss ? '<div class="go-why">'+(lastLoss.why==='junk' ? PLANETS[lastLoss.b.tier].name.toUpperCase()+' WAS STUCK ON SPACE JUNK' : PLANETS[lastLoss.b.tier].name.toUpperCase()+' STAYED PAST THE DASHED LINE')+'<br><span>'+(lastLoss.why==='junk' ? 'Tip: break junk with hard hits. Saturn and bigger break it too.' : 'Tip: shrink the planets closest to the line first.')+'</span></div>' : '')
-      +(popped>prevBest && popped>0 ? '<div class="go-best">NEW BEST!</div>' : '<div class="go-sub">BEST '+record+'</div>')
+      +(testGame ? '<div class="go-sub" style="color:#ffb45c">TEST GAME · NOT COUNTED</div>' : '')
+      +(!testGame && popped>prevBest && popped>0 ? '<div class="go-best">NEW BEST!</div>' : '<div class="go-sub">BEST '+record+'</div>')
       +(ownedThisGame.length ? '<div class="go-sub go-own">NEW IN MY SPACE'+(ownedThisGame.length>1 ? ' ('+ownedThisGame.length+')' : '')+'<br><span>'+ownedThisGame.map(t=>PLANETS[t].name.toUpperCase()).join(', ')+'</span></div>' : '');
     overlayHint.style.display='none';
     startBtn.textContent='RETRY';
@@ -1839,7 +1853,7 @@ if('serviceWorker' in navigator){
             // 손님 짝: 무거워서 세게 못 부딪히니 살짝 닿아도 됨. 둘 다 MY SPACE로 날아감
             const cx=(a.x+c.x)/2, cy=(a.y+c.y)/2;
             sparks(cx, cy, '#ffd98a', 30, 3); sparks(cx, cy, PLANETS[a.tier].color, 20, 2.4);
-            popped+=5+a.tier; if(popped>record) record=popped; gain(10+a.tier*3);
+            popped+=5+a.tier; if(popped>record && !testGame) record=popped; gain(10+a.tier*3);
             a.dead=c.dead=true; ownPlanet(a.tier); levelCheck();
             continue;
           }
@@ -1956,7 +1970,7 @@ if('serviceWorker' in navigator){
     ctx.save();
     // 판번호 (문제 생긴 판을 알려줄 때 쓰는 번호)
     ctx.globalAlpha=0.3; ctx.fillStyle='#8a9090'; ctx.font='11px "Special Elite", monospace'; ctx.textAlign='left'; ctx.textBaseline='top';
-    ctx.fillText((todayMode ? "TODAY'S GAME #" : 'GAME #')+gameSeed+(testMode() ? ' · TEST '+testMode().toUpperCase() : ''), 8, 8);
+    ctx.fillText((todayMode ? "TODAY'S GAME #" : 'GAME #')+gameSeed+(testGame ? ' · TEST '+testGame.toUpperCase() : ''), 8, 8);
     ctx.globalAlpha=0.42;
     ctx.fillStyle='#5e6363';
     ctx.textAlign='center';
@@ -2870,6 +2884,7 @@ if('serviceWorker' in navigator){
   function ownedCount(){ return loadOwn().length; }
   let ownedThisGame=[];
   function ownPlanet(t){
+    if(testGame) return false;
     const own=loadOwn(); if(own.includes(t)) return false;
     own.push(t); try{ localStorage.setItem(OWN_KEY, JSON.stringify(own)); }catch(e){}
     markFound(t); ownedThisGame.push(t);
@@ -2931,6 +2946,7 @@ if('serviceWorker' in navigator){
   function markSeen(t){ const g=loadSeen(); if(!g.includes(t)){ g.push(t); try{ localStorage.setItem(SEEN_KEY, JSON.stringify(g)); }catch(e){} } }
   let cardQueue=[], cardOpen=false, cardNow=-1;
   function discoverAvailable(){
+    if(testGame) return;
     for(let t=0;t<=maxTier();t++){
       markFound(t);
       if(!JPI.on('cards')){ markSeen(t); continue; }   // 설정에서 설명을 끄면 카드 없이 도감에만 들어감
@@ -3074,8 +3090,8 @@ if('serviceWorker' in navigator){
   function todayBest(score){ const t=todayInfo(); t.best=Math.max(t.best, score); t.played=true; try{ localStorage.setItem('pb2-today', JSON.stringify(t)); }catch(e){} return t.best; }
   // 트로피가 보는 상태: 최고 점수 · 최고 레벨 · 우주선 · MY SPACE 행성 · 우주선 LV
   PBTrophy.init(()=>Object.assign({
-    best:Math.max(record, popped||0),
-    bestLevel:Math.max(running ? level : 0, ...loadHistory().map(h=>+h.l||0)),
+    best:Math.max(record, testGame ? 0 : popped||0),
+    bestLevel:Math.max(running && !testGame ? level : 0, ...loadHistory().map(h=>+h.l||0)),
     shipLv:PBShip.level(), owned:ownedCount()
   }, PBSpace.stats()));
   document.getElementById('trophy-btn').addEventListener('click', ()=>{ PBTrophy.open(); renderGuideBtn(); });
@@ -3247,7 +3263,7 @@ if('serviceWorker' in navigator){
   // 게임 오버 화면: 순위표에 올리고 이번 주 내 순위를 보여줌
   function rankAfterGame(score, lv){
     rankLine.style.display='none'; rankLine.innerHTML='';
-    if(!PBRank.enabled() || score<=0) return;
+    if(testGame || !PBRank.enabled() || score<=0) return;
     if(!PBRank.getName()){
       const join=document.createElement('span'); join.className='join'; join.textContent='JOIN THE WORLD RANKING';
       join.addEventListener('click', ()=>askName('join', ()=>rankAfterGame(score, lv)));

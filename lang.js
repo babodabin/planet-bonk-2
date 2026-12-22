@@ -244,6 +244,7 @@
     'TWINKLING STARS':'반짝이는 별', 'SHOOTING STARS':'별똥별', 'BLACK HOLE':'블랙홀',
     'The background of your games. Grow MY SKY with Stardust to open more backgrounds and decorations.':'게임 배경이에요. 별가루로 내 하늘을 키우면 배경과 꾸미기가 더 열려요.',
     'MY EARTH':'내 지구',
+    'TEST GAME':'시험 판', 'NOTHING HERE COUNTS: NO RECORD, STARDUST OR TROPHIES':'기록·별가루·트로피에 안 들어가는 판이에요', 'TEST GAME · NOT COUNTED':'시험 판 · 기록에 안 들어가요',
     "Capricorn":"염소자리",
     "CAPRICORN":"염소자리",
     "CAPRICORN!  GOAT CLIMB":"염소자리!  산양 오르기",
