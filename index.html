@@ -70,9 +70,11 @@
     font:700 12px/20px -apple-system,'Segoe UI',sans-serif; text-align:center; }
   #earth-btn.on { background:rgba(122,184,255,0.3); box-shadow:0 0 14px rgba(122,184,255,0.9); }
   #earth-btn.empty { opacity:0.35; }
-  #sp-pick { position:absolute; right:8px; bottom:64px; display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
-  #sp-pick button { min-height:44px; padding:0 14px; border-radius:22px; border:1px solid rgba(255,255,255,0.35); background:rgba(4,8,20,0.85);
-    font-family:'Special Elite',monospace; font-size:14px; letter-spacing:0.06em; white-space:nowrap; cursor:pointer; }
+  /* 센 별 목록: 두 줄로 놓고, 넘치면 밀어서 봄 (별자리가 12개까지 늘어나도 화면을 안 넘게, 2026-12-22) */
+  #sp-pick { position:absolute; left:8px; right:8px; bottom:64px; max-height:calc(100% - 72px); display:grid; grid-template-columns:1fr 1fr; gap:6px;
+    overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
+  #sp-pick button { min-height:44px; min-width:0; padding:0 6px; overflow:hidden; text-overflow:ellipsis; touch-action:pan-y; border-radius:22px; border:1px solid rgba(255,255,255,0.35); background:rgba(4,8,20,0.85);
+    font-family:'Special Elite',monospace; font-size:clamp(11px,3.3vw,14px); letter-spacing:0.03em; white-space:nowrap; cursor:pointer; }
   #sp-pick button:disabled { opacity:0.35; }
   #launcher {
     position:absolute; left:50%; top:-22px; transform:translateX(-50%);
@@ -900,7 +902,7 @@ if('serviceWorker' in navigator){
       const a=ang+da, px=-Math.sin(ang)*off, py=Math.cos(ang)*off;
       balls.push({ id:ballSeq++, x:lp.x+px, y:lp.y-r+py, vx:Math.cos(a)*v, vy:Math.sin(a)*v, tier:S.tier, r, armed:false, dead:false, vis:false, earth:S.hits, sp:id, hit:SHOT_T });
     }
-    if(S.say) say({ text:S.say, color:'rgb('+S.col+')', life:1.4 });
+    if(S.say) say({ text:S.say, color:'rgb('+S.col+')', life:S.sayT||1.4 });
     spLeft[id]--; spArmed=null; comboN=0; renderEarthBtn(); renderQueue();
     onShot(ballSeq-1);
     sound(520, 0.2, 'sine', 0.14); saveProgress();
@@ -999,8 +1001,50 @@ if('serviceWorker' in navigator){
     belt:{ name:"ORION'S BELT", col:'200,220,255', tier:1, hits:1, three:true },
     trap:{ name:'TRAPEZIUM', col:'235,240,255', tier:2, hits:1, boom:90, max:4 },
     // 달마다 별자리 센 아이템 (2026-12-10): 별자리 모습 그대로. 황소자리 = 별로 된 황소 머리가 뿔을 앞세워 돌진
-    taurus:{ name:'TAURUS', col:'255,170,120', tier:3, hits:1, charge:true, say:'TAURUS!  BULL CHARGE' }
+    taurus:{ name:'TAURUS', col:'255,170,120', tier:3, hits:1, charge:true, say:'TAURUS!  BULL CHARGE' },
+    // 염소자리 = 바다염소가 쌓인 더미를 뛰어오르며 가장 큰 행성 3개를 아래부터 차례로 한 단계씩 작게
+    capri:{ name:'CAPRICORN', col:'150,220,205', tier:2, hits:3, climb:true, say:'CAPRICORN!  GOAT CLIMB', sayT:0.75 }
   };
+  // 염소 오르기: 처음 닿거나 0.75초가 지나면 뛰기 시작. 뛰는 동안은 다른 것과 부딪히지 않음
+  const HOP_T=24, HOP_N=3;
+  function startClimb(b){
+    const t=balls.filter(o=>!o.dead && !o.earth && o.armed).sort((p,q)=>q.tier-p.tier || q.y-p.y).slice(0,HOP_N).sort((p,q)=>q.y-p.y);
+    if(!t.length) return;
+    b.hop={ ids:t.map(o=>o.id), t:0, x:b.x, y:b.y, face:1, out:0 }; b.vx=b.vy=0;
+  }
+  function climbStep(b){
+    const h=b.hop; b.vx=b.vy=0;
+    let o=null;
+    while(h.ids.length && !(o=balls.find(x=>x.id===h.ids[0] && !x.dead))){ h.ids.shift(); h.t=0; h.x=b.x; h.y=b.y; }
+    if(!o){   // 다 올랐으면 위로 껑충 뛰며 사라짐
+      if(++h.out>=22){ b.dead=true; sparks(b.x, b.y, 'rgb(150,220,205)', 18, 2.4); return; }
+      b.y-=2.2; b.x=Math.max(b.r, Math.min(W-b.r, b.x+h.face*0.8)); return;
+    }
+    h.t++; const k=Math.min(1, h.t/HOP_T), tx=o.x, ty=o.y-o.r*0.55;
+    if(Math.abs(tx-h.x)>2) h.face=tx>h.x ? 1 : -1;
+    b.x=h.x+(tx-h.x)*k; b.y=h.y+(ty-h.y)*k-40*Math.sin(Math.PI*k);
+    if(k<1) return;
+    comboHit(o.x, o.y); shrink(o); gain(1); JPI.vibrate(20);   // b.earth는 줄이지 않음: 0이 되면 보통 행성으로 여겨져 판에 남음
+    sparks(o.x, o.y, '#96dccd', 18, 2.6); sparks(o.x, o.y, '#ffffff', 6, 1.6);
+    h.ids.shift(); h.t=0; h.x=b.x; h.y=b.y;
+    levelCheck();
+  }
+  // 바다염소: 앞은 뿔 달린 염소, 뒤는 물고기 꼬리. 보는 쪽으로 좌우를 뒤집음
+  function drawGoat(b){
+    const h=b.hop, f=h ? h.face : (b.vx<-0.2 ? -1 : 1), k=b.r/10, tilt=h && !h.out ? -0.5+Math.min(1,h.t/HOP_T)*0.8 : -0.25;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(f*k,k); ctx.rotate(tilt);
+    if(h && h.out) ctx.globalAlpha=Math.max(0, 1-h.out/22);
+    const g=ctx.createRadialGradient(0,0,0,0,0,24); g.addColorStop(0,'rgba(150,220,205,0.42)'); g.addColorStop(1,'rgba(150,220,205,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,24,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(205,245,235,0.85)'; ctx.lineWidth=1.6; ctx.lineJoin='round';
+    const line=q=>{ ctx.beginPath(); q.forEach(([x,y],i)=>i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.stroke(); };
+    line([[16,-6],[9,-10],[6,-2],[9,3],[16,-6]]);                    // 머리
+    ctx.beginPath(); ctx.moveTo(9,-10); ctx.quadraticCurveTo(5,-20,-4,-17); ctx.stroke();   // 뒤로 휜 뿔
+    line([[6,-2],[-6,-1],[-15,5],[-6,9],[7,7],[9,3]]);               // 몸
+    line([[7,7],[14,9],[13,14]]); line([[4,8],[8,15]]);              // 앞다리
+    line([[-15,5],[-22,-2],[-23,8],[-15,5]]);                        // 물고기 꼬리
+    [[16,-6],[9,-10],[-4,-17],[13,14],[8,15],[-15,5],[-22,-2],[-23,8],[-6,9]].forEach(([x,y],i)=>{ ctx.fillStyle=i===5 ? '#fff3b0' : '#f2fffb'; ctx.beginPath(); ctx.arc(x,y,i===5 ? 2.8 : 1.8,0,Math.PI*2); ctx.fill(); });
+    ctx.restore();
+  }
   // 황소 머리: V자 얼굴(히아데스) + 앞으로 뻗은 두 뿔. 붉은 눈은 알데바란
   function drawBull(b){
     const a=Math.atan2(b.vy, b.vx), k=b.r/12;
@@ -1071,7 +1115,9 @@ if('serviceWorker' in navigator){
     if(pick){ closePick(); return; }
     if(earthArmed || spArmed){ earthArmed=false; spArmed=null; renderEarthBtn(); renderQueue(); return; }
     pick=document.createElement('div'); pick.id='sp-pick';
+    pick.addEventListener('pointerdown', ev=>ev.stopPropagation());   // 목록 사이 빈 곳을 눌러도 조준이 시작되지 않게
     const opts=[...(earthMax() ? [['earth','MY EARTH',earthLeft,'122,184,255']] : []), ...Object.keys(spLeft).map(id=>[id, STAR_SHOTS[id].name, spLeft[id], STAR_SHOTS[id].col])];
+    opts.sort((p,q)=>(q[2]>0)-(p[2]>0));   // 다 쓴 것은 뒤로
     for(const [id,name,n,col] of opts){
       const b=document.createElement('button'); b.type='button'; b.textContent=name+'  ×'+n; b.style.color='rgb('+col+')'; b.disabled=n<=0;
       b.addEventListener('pointerdown', ev=>ev.stopPropagation());
@@ -1426,6 +1472,7 @@ if('serviceWorker' in navigator){
     //  (무거운 별이 쌓인 곳까지 못 가고 느려져 사라지던 것 고침, 2026-12-10)
     for(const b of balls) if(b.earth && !b.dead){
       b.age=(b.age||0)+1;
+      if(b.sp && STAR_SHOTS[b.sp].climb){ if(!b.hop && b.age>45) startClimb(b); if(b.hop){ climbStep(b); continue; } }
       if(b.age>300){ b.dead=true; sparks(b.x, b.y, b.sp ? 'rgb('+STAR_SHOTS[b.sp].col+')' : '#7ab8ff', 14, 2); continue; }
       const sp=Math.hypot(b.vx,b.vy); if(sp>0.01 && sp<4.5){ b.vx*=4.5/sp; b.vy*=4.5/sp; }
     }
@@ -1757,7 +1804,7 @@ if('serviceWorker' in navigator){
       for(let i=0;i<balls.length;i++){
         for(let j=i+1;j<balls.length;j++){
           const a=balls[i], c=balls[j];
-          if(a.dead||c.dead) continue;
+          if(a.dead||c.dead||a.hop||c.hop) continue;
           const dx=c.x-a.x, dy=c.y-a.y;
           const dist=Math.hypot(dx,dy), minD=a.r+c.r;
           const popD=minD*POP_RANGE;
@@ -1765,6 +1812,7 @@ if('serviceWorker' in navigator){
           if((a.earth || c.earth) && !(a.earth && c.earth) && dist<minD*1.02 && Math.hypot(a.vx-c.vx,a.vy-c.vy)>=0.35){
             const e=a.earth ? a : c, o=a.earth ? c : a, key=e.id+'-'+o.id;
             if(e.sp && STAR_SHOTS[e.sp].boom){ starBoom(e); continue; }
+            if(e.sp && STAR_SHOTS[e.sp].climb){ startClimb(e); if(e.hop) continue; }
             if(!pairCooldown.has(key)){
               pairCooldown.set(key, 20);
               sparks((a.x+c.x)/2, (a.y+c.y)/2, '#7ab8ff', 18, 2.4); sparks((a.x+c.x)/2, (a.y+c.y)/2, '#ffffff', 6, 1.6);
@@ -2297,7 +2345,7 @@ if('serviceWorker' in navigator){
     ctx.globalAlpha=1;
   }
   function drawBall(b){
-    if(b.sp){ if(b.sp==='taurus') drawBull(b); else starGlow(ctx, b.x, b.y, b.r, STAR_SHOTS[b.sp].col); return; }
+    if(b.sp){ if(b.sp==='taurus') drawBull(b); else if(b.sp==='capri') drawGoat(b); else starGlow(ctx, b.x, b.y, b.r, STAR_SHOTS[b.sp].col); return; }
     const e=planetEntry(b.tier);
     if(!e.drawn) renderEntry(e,0);
     if(b.tier===9){ ctx.save(); ctx.translate(b.x,b.y); sunCorona(ctx, e.r, animT); ctx.restore(); }
@@ -2580,7 +2628,7 @@ if('serviceWorker' in navigator){
   function calm(){
     if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0 || pops.length || dusts.length) return false;   // 반짝이는 제 시간에 사라지도록 쉬지 않음
     if(rising || overT>0) return false;
-    for(const b of balls) if(b.g<1) return false;
+    for(const b of balls) if(b.g<1 || b.hop) return false;
     for(const k of junk) if(k.g<1 || k.vx) return false;
     for(const b of balls) if(b.vx!==0 || b.vy!==0) return false;
     return true;

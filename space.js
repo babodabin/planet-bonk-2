@@ -245,7 +245,19 @@
         { id:'tau_eln', name:'Elnath', at:[0.36,0.12], col:'180,205,255', type:'Tip of one horn · about 130 light-years away', facts:['Its name means "the butting one", like a bull pushing with its horns.'] },
         { id:'tau_zet', name:'Tianguan', at:[0.13,0.3], col:'190,210,255', type:'Tip of the other horn · about 440 light-years away', facts:['The Crab Nebula is right next to it in the sky.'] }
       ],
-      lines:[['tau_gam','tau_ald'],['tau_gam','tau_ain'],['tau_ald','tau_zet'],['tau_ain','tau_eln'],['tau_gam','tau_pleia']] }
+      lines:[['tau_gam','tau_ald'],['tau_gam','tau_ain'],['tau_ald','tau_zet'],['tau_ain','tau_eln'],['tau_gam','tau_pleia']] },
+    // 염소자리 (v1.50). 거리·이름 뜻은 2026-12-22에 위키백과로 확인
+    { id:'capri', from:[12,22], to:[1,19], name:'Capricorn', power:'capri',
+      about:'Capricorn, the sea goat: the star sign for birthdays from December 22 to January 19. In those days, hit the blue star sparkle in games to find its stars: one a day. Then it sits behind the Sun, so look for it on September evenings.',
+      stars:[
+        { id:'cap_den', name:'Deneb Algedi', at:[0.07,0.27], big:1.4, col:'235,240,255', type:'Brightest star of Capricorn · about 39 light-years away', facts:['Its name means "tail of the goat".','It is two stars that take turns passing in front of each other.'] },
+        { id:'cap_alg', name:'Algedi', at:[0.9,0.13], big:1.2, col:'255,225,150', type:'Tip of the horn · about 100 light-years away', facts:['Look closely and you see two stars side by side. They only look close: the other one is about 7 times farther away.'] },
+        { id:'cap_dab', name:'Dabih', at:[0.84,0.29], big:1.2, col:'255,205,140', type:'Head of the goat · about 390 light-years away', facts:['It looks like one star, but it is really a family of at least five.'] },
+        { id:'cap_nas', name:'Nashira', at:[0.21,0.37], col:'240,240,230', type:'Near the tail · about 135 light-years away', facts:['Its old Arabic name is about good luck.'] },
+        { id:'cap_zet', name:'Zeta Capricorni', at:[0.3,0.6], col:'255,220,150', type:'Belly of the goat · about 390 light-years away', facts:['A tiny white dwarf, the core of a dead star, travels with it.'] },
+        { id:'cap_ome', name:'Omega Capricorni', at:[0.6,0.8], col:'255,180,120', type:'Lowest corner · about 550 light-years away', facts:['This orange giant is faint. You need a very dark sky to see it.'] }
+      ],
+      lines:[['cap_alg','cap_dab'],['cap_dab','cap_ome'],['cap_ome','cap_zet'],['cap_zet','cap_den'],['cap_den','cap_nas'],['cap_nas','cap_alg']] }
   ];
   const seasonDone=C=>C.stars.every(st=>!!lv[st.id]);
   const testLv=()=>{ try{ const v=localStorage.getItem('pb2-test'); return v==='high' ? 2 : v==='low' ? 1 : 0; }catch(e){ return 0; } };
@@ -308,7 +320,8 @@
     rigel:'Power shot in games: flies through planets and shrinks up to 4 of them. Once a game.',
     belt:'Power shot in games: three stars fly side by side, each shrinking a planet. Once a game.',
     trap:'Power shot in games: shrinks the 4 planets closest to where it hits. Once a game.',
-    taurus:'Power shot in games: BULL CHARGE. The bull of stars charges, shrinks the first planet it hits and sends it flying into others. Once a game.' };
+    taurus:'Power shot in games: BULL CHARGE. The bull of stars charges, shrinks the first planet it hits and sends it flying into others. Once a game.',
+    capri:'Power shot in games: GOAT CLIMB. The sea goat leaps up the pile and shrinks the 3 biggest planets, one after another. Once a game.' };
   const orionFound=()=>ORION.filter(o=>found(o.id)).length;
   // 탐험 ORION에서 돌아오면 성운 안쪽 것을 하나 찾음 (순서대로)
   function discoverOrion(){ const o=ORION.find(x=>x.how==='trip' && !found(x.id)); if(!o) return ''; lv[o.id]=1; store(K.lv, lv); return o.name; }
@@ -405,7 +418,7 @@
     { id:'hangar', name:'HANGAR', about:'Your ship and the spacecraft you have met. Tap your ship to upgrade it or send it on a trip.' },
     { id:'trappist', name:'OTHER STARS', about:'TRAPPIST-1: a real star with seven planets, about 40 light-years away. Send your ship there to find them.' },
     { id:'orion', name:'ORION NEBULA', about:'A cloud where new stars are born, about 1,300 light-years away. Find its stars with your telescope and your ship.' },
-    { id:'taurus', name:'TAURUS', about:SEASON[0].about },
+    ...SEASON.map(C=>({ id:C.id, name:C.name.toUpperCase(), about:C.about })),
     { id:'constel', name:'ORION CONSTELLATION', about:'Orion, the hunter: one of the easiest star patterns to find in the night sky. Find its stars to join the lines.' }
   ];
 
