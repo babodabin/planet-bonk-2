@@ -72,6 +72,7 @@
   //  문제는 찾은 행성의 첫 사실 + 키워서 알게 된 사실에서 나옴. 날짜·순서로 정해져서 창을 다시 열어도 같은 문제
   const QUIZ_EN=['Moon','Mercury','Mars','Venus','Earth','Neptune','Uranus','Saturn','Jupiter','Sun'];
   const QUIZ_KO=[/달(?=[은는이가의에을를도과와로\s,.])/g,/수성/g,/화성/g,/금성/g,/지구/g,/해왕성/g,/천왕성/g,/토성/g,/목성/g,/태양(?!계)/g];
+  const QUIZ_JOSA=[[/____(?:은|는)(?=[\s,.]|$)/g,'은/는'],[/____(?:이|가)(?=[\s,.]|$)/g,'이/가'],[/____(?:을|를)(?=[\s,.]|$)/g,'을/를'],[/____(?:과|와)(?=[\s,.]|$)/g,'과/와'],[/____(?:으로|로)(?=[\s,.]|$)/g,'으로/로']];
   function quizQ(day, n){
     const seedOf=k=>{ let h=2166136261; for(let i=0;i<k.length;i++){ h^=k.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)%999999937+1; };
     const rnd=api.seeded(seedOf('quiz-'+day+'-'+n)), mix=api.seeded(seedOf('quiz-'+day));
@@ -82,7 +83,9 @@
     for(let i=pool.length-1;i>0;i--){ const j=Math.floor(mix()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }   // 하루 동안 같은 문제가 또 나오지 않게
     const [t,f]=pool[n%pool.length];
     let text=(typeof window.T==='function' ? window.T(f) : f);
-    text=text.replace(new RegExp('\\b'+QUIZ_EN[t]+'\\b','g'),'____').replace(QUIZ_KO[t],'____');
+    text=text.replace(new RegExp('\\b(?:[Tt]he )?'+QUIZ_EN[t]+'\\b','g'),'____').replace(QUIZ_KO[t],'____');
+    // 이름 뒤 글자(은·는, 이·가 …)로 답이 보이지 않게 둘 다 적음 (형 2026-12-22: 은/는)
+    for(const [re,both] of QUIZ_JOSA) text=text.replace(re, '____'+both);
     const others=own.filter(x=>x!==t); for(let x=0;x<10;x++) if(others.length<2 && x!==t && !others.includes(x)) others.push(x);
     const pick=[]; while(pick.length<2){ const x=others.splice(Math.floor(rnd()*others.length),1)[0]; pick.push(x); }
     const choices=[t, ...pick]; for(let i=choices.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [choices[i],choices[j]]=[choices[j],choices[i]]; }

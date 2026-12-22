@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.50';
+var APP_VERSION = '1.51';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-22', '1.51', 'Space quiz: the words around the blank no longer give the answer away.', '우주 퀴즈: 빈칸 뒤 글자로 답이 보이던 것을 고쳤어요. 이제 "____은/는"처럼 나와요.'],
   ['2026-12-22', '1.50', 'CAPRICORN is here! From December 22 to January 19, hit the blue star sparkle in games to find its 6 stars, one a day. Find them all to get GOAT CLIMB: a sea goat of stars leaps up the pile and shrinks the 3 biggest planets. The power star list now has two columns and scrolls, so it always fits.', '염소자리가 왔어요! 12월 22일~1월 19일에 게임에서 파란 별자리 반짝이를 맞히면 별 6개를 하루에 하나씩 찾아요. 다 모으면 센 별 "산양 오르기": 별로 된 바다염소가 더미를 뛰어오르며 가장 큰 행성 3개를 작게 해요. 센 별 목록은 두 줄로 바뀌고 밀어서 볼 수 있어서 화면을 안 넘어요.'],
   ['2026-12-18', '1.49', 'Shields are easy to notice now: a game with shields starts with SHIELD READY, and when a shield saves you the game slows for a moment, the line flashes blue, the planet floats up in a blue bubble and bursts, and a big SHIELD! says which planet was on the line. The shield sign at the bottom left is bigger.', '방어막이 잘 보여요: 방어막이 있는 판은 시작할 때 "방어막 준비"가 뜨고, 방어막이 구해 줄 때는 잠깐 느려지면서 줄이 파랗게 번쩍이고, 행성이 파란 방울에 싸여 떠오르다 터지고, 가운데 큰 글씨로 "방어막!"과 어느 행성이 줄에 걸렸는지 알려 줘요. 왼쪽 아래 방어막 표시도 커졌어요.'],
   ['2026-12-12', '1.48', 'When a shield saves you, you now see what happened: the planet that crossed the line is wrapped in a blue bubble and floats away, and the message says which planet the shield took. Messages in games now have a dark backing so they are easy to read over planets.', '방어막이 막아 줄 때 무슨 일인지 보여요: 점선을 넘은 행성이 파란 방울에 싸여 사라지고, 어느 행성을 방어막이 가져갔는지 글로 알려 줘요. 게임 속 알림 글 뒤에 어두운 띠가 생겨서 행성 위에서도 잘 읽혀요.'],
