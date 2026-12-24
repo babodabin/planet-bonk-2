@@ -260,7 +260,19 @@
         { id:'cap_zet', name:'Zeta Capricorni', at:[0.3,0.6], col:'255,220,150', type:'Belly of the goat · about 390 light-years away', facts:['A tiny white dwarf, the core of a dead star, travels with it.'] },
         { id:'cap_ome', name:'Omega Capricorni', at:[0.6,0.8], col:'255,180,120', type:'Lowest corner · about 550 light-years away', facts:['This orange giant is faint. You need a very dark sky to see it.'] }
       ],
-      lines:[['cap_alg','cap_dab'],['cap_dab','cap_ome'],['cap_ome','cap_zet'],['cap_zet','cap_den'],['cap_den','cap_nas'],['cap_nas','cap_alg']] }
+      lines:[['cap_alg','cap_dab'],['cap_dab','cap_ome'],['cap_ome','cap_zet'],['cap_zet','cap_den'],['cap_den','cap_nas'],['cap_nas','cap_alg']] },
+    // 물병자리 (v1.54). 거리·이름 뜻은 2026-12-25에 위키백과로 확인 (람다의 정식 이름은 2025년부터 샤타비샤)
+    { id:'aquar', from:[1,20], to:[2,18], name:'Aquarius', power:'aquar',
+      about:'Aquarius, the water bearer: the star sign for birthdays from January 20 to February 18. In those days, hit the blue star sparkle in games to find its stars: one a day. Then it sits behind the Sun, so look for it on October evenings.',
+      stars:[
+        { id:'aqr_sud', name:'Sadalsuud', at:[0.62,0.36], big:1.4, col:'255,235,170', type:'Brightest star of Aquarius · about 540 light-years away', facts:['Its name means "the luckiest of the lucky".','This yellow star has grown to about 48 times the width of our Sun.'] },
+        { id:'aqr_mel', name:'Sadalmelik', at:[0.41,0.2], big:1.3, col:'255,225,150', type:'Yellow supergiant star · about 690 light-years away', facts:['Its old Arabic name is about the luck of the king.'] },
+        { id:'aqr_sbi', name:'Sadachbia', at:[0.31,0.23], col:'215,228,255', type:'Part of the water jar · about 164 light-years away', facts:['Its name means "luck of the tents".','It is two stars that go around each other about once a year.'] },
+        { id:'aqr_lam', name:'Shatabhisha', at:[0.11,0.42], col:'255,150,110', type:'Red giant star · about 365 light-years away', facts:['Its Indian name means "a hundred doctors".','It has grown to about 100 times the width of our Sun.'] },
+        { id:'aqr_del', name:'Skat', at:[0.1,0.67], big:1.2, col:'225,235,255', type:'White star · about 113 light-years away', facts:['Its name means "shin", the front of the leg.','TRAPPIST-1, the star with seven planets, is in Aquarius too.'] },
+        { id:'aqr_eps', name:'Albali', at:[0.9,0.48], col:'210,225,255', type:'Double star · about 244 light-years away', facts:['Its name means "the swallower".','Its two stars go around each other about every 14 months.'] }
+      ],
+      lines:[['aqr_eps','aqr_sud'],['aqr_sud','aqr_mel'],['aqr_mel','aqr_sbi'],['aqr_sbi','aqr_lam'],['aqr_lam','aqr_del']] }
   ];
   const seasonDone=C=>C.stars.every(st=>!!lv[st.id]);
   // 지금 하는 판이 시험 판인지는 게임이 알려 줌 (설정만 바꿔서는 하던 진짜 판에 센 별이 생기지 않게, 2026-12-22)
@@ -325,7 +337,8 @@
     belt:'Power shot in games: three stars fly side by side, each shrinking a planet. Once a game.',
     trap:'Power shot in games: shrinks the 4 planets closest to where it hits. Once a game.',
     taurus:'Power shot in games: BULL CHARGE. The bull of stars charges, shrinks the first planet it hits and sends it flying into others. Once a game.',
-    capri:'Power shot in games: GOAT CLIMB. The sea goat leaps up the pile and shrinks the 3 biggest planets, one after another. Once a game.' };
+    capri:'Power shot in games: GOAT CLIMB. The sea goat leaps up the pile and shrinks the 3 biggest planets, one after another. Once a game.',
+    aquar:'Power shot in games: WATER POUR. The water jar of stars tips over and a wave runs up the field, washing away every Moon (with no Moons, it shrinks the smallest planets). Once a game.' };
   const orionFound=()=>ORION.filter(o=>found(o.id)).length;
   // 탐험 ORION에서 돌아오면 성운 안쪽 것을 하나 찾음 (순서대로)
   function discoverOrion(){ const o=ORION.find(x=>x.how==='trip' && !found(x.id)); if(!o) return ''; lv[o.id]=1; store(K.lv, lv); return o.name; }

@@ -222,7 +222,7 @@
     'pb2-cday':v=>typeof v==='string' && /^\d{4}-\d\d-\d\d$/.test(v),
     'pb2-quiz':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.n,10) && isInt(v.ok,10),
     'pb2-today':v=>v && typeof v==='object' && /^\d{4}-\d\d-\d\d$/.test(v.day) && isInt(v.best,1e6) && typeof v.played==='boolean',
-    'pb2-pages':v=>Array.isArray(v) && v.length<=10 && v.every(x=>typeof x==='string' && x.length<20),
+    'pb2-pages':v=>Array.isArray(v) && v.length<=30 && v.every(x=>typeof x==='string' && x.length<20),
     'pb2-daily':v=>v && /^\d{4}-\d\d-\d\d$/.test(v.day) && /^(\d{4}-\d\d-\d\d)?$/.test(v.last||'') && isInt(v.streak,100000) && Array.isArray(v.p) && v.p.length===3 && v.p.every(x=>isInt(x,1e6)) && Array.isArray(v.done) && v.done.length===3,
     'pb2-save':v=>v && Array.isArray(v.balls) && v.balls.length<=200 && v.balls.every(b=>b && isInt(b.tier,9) && coord(b.x) && coord(b.y) && coord(b.vx) && coord(b.vy) && isInt(b.id,1e9))
       && Array.isArray(v.queue) && v.queue.length===4 && v.queue.every(t=>isInt(t,9)) && isInt(v.level,1000) && v.level>=1 && isInt(v.popped,1e6)
