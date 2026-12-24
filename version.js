@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.54';
+var APP_VERSION = '1.55';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-25', '1.55', 'Gravity feels stronger! Shots bend upward as they fly, planets fall up slowly at first and then faster and faster, and they land with a soft thud (big ones shake the screen a little). The aim line bends too, and sparks fall up. To keep the game just as hard, new planets float in a little sooner from LEVEL 4.', '중력이 더 세게 느껴져요! 쏜 행성이 위로 휘면서 날아가고, 떠오르는 행성은 천천히 시작해서 점점 빨라지다가 툭 닿아요(큰 행성은 화면이 살짝 울려요). 조준선도 휘고, 불꽃 조각도 위로 떨어져요. 어려움이 그대로이도록 레벨 4부터 새 행성이 조금 더 빨리 떠올라요.'],
   ['2026-12-25', '1.54', 'AQUARIUS is ready! From January 20 to February 18, hit the blue star sparkle in games to find its 6 stars, one a day. Find them all to get WATER POUR: a water jar of stars tips over and a wave runs up the field, washing away every Moon. Try it now with Test mode in SETTINGS.', '물병자리가 준비됐어요! 1월 20일~2월 18일에 게임에서 파란 별자리 반짝이를 맞히면 별 6개를 하루에 하나씩 찾아요. 다 모으면 센 별 "물 쏟기": 별로 된 물병이 기울고 물결이 판을 아래에서 위로 쓸며 달을 모두 씻어 없애요. 설정의 시험 모드로 지금 해 볼 수 있어요.'],
   ['2026-12-25', '1.53', 'The CLOSE button no longer covers anything: long windows scroll above it (it used to hide the middle quiz answer). Leaving to the menu and coming back no longer resets the time a planet has spent past the dashed line. Small look buttons are easier to tap.', '닫기 버튼이 이제 아무것도 가리지 않아요: 긴 창은 버튼 위에서 따로 움직여요 (퀴즈 가운데 답이 가려지던 것). 메뉴로 나갔다 와도 행성이 점선을 넘어 있던 시간이 이어져요. 작은 모습 버튼을 누르기 쉬워졌어요.'],
   ['2026-12-22', '1.52', 'Test games (SETTINGS → Test mode) no longer count: no record, Stardust, trophies, daily goals or new finds. TODAY’S GAME is always a normal game, and turning Test mode on no longer changes a game you continue.', '시험 판(SETTINGS → 시험 모드)은 이제 진짜 기록에 안 들어가요: 최고 점수, 별가루, 트로피, 오늘의 목표, 새로 모으는 것 모두요. 오늘의 판은 늘 보통 판이고, 시험 모드를 켜도 이어하는 판은 바뀌지 않아요.'],

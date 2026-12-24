@@ -659,6 +659,16 @@ if('serviceWorker' in navigator){
   // 레벨마다 세지게 하면 레벨 9에서 아무도 못 넘는 벽이 생겨서 일정하게 둠 (2026-11-26 시험 결과)
   // 작은 행성은 빨리, 큰 행성은 천천히 위로 돌아감 (2026-12-07 형 요청으로 차이를 더 키움)
   function pullOf(tier){ return 0.018/Math.pow(PLANETS[tier].size, PULL_K); }
+  // 날아가는 동안의 중력 (2026-12-25 형: "중력 같은 느낌을 더"). 빠를수록 세게 휘고, 느려지면 예전 값으로 돌아감
+  //  쏜 행성은 길만 위로 휘고 빠르기는 예전 그대로. 부딪혀 튕겨 나온 행성은 내려가는 힘만 세게 줄어들고, 멈춘 뒤 위로 떨어짐(riseStep)
+  //  (끌리는 힘을 그대로 더했더니 튕긴 행성이 더미로 되돌아가 저절로 박치기해서 레벨 9 도달이 20% → 81%로 쉬워졌음 — 2026-12-25 시험)
+  let BEND=1;
+  function flyPull(tier, sp){ return Math.max(pullOf(tier), BEND*((1-FRICTION_KEEP)*sp+FRICTION_SUB)/Math.pow(PLANETS[tier].size, 0.35)*(PLANETS[0].size**0.35)); }
+  function bend(o, tier, met){
+    const p=pullOf(tier), sp=Math.hypot(o.vx,o.vy), g=flyPull(tier, sp);
+    if(met){ o.vy=o.vy>0 ? Math.max(-p, o.vy-g) : o.vy-p; return; }
+    const want=Math.hypot(o.vx, o.vy-p); o.vy-=g; const k=want/(Math.hypot(o.vx,o.vy)||1); o.vx*=k; o.vy*=k;
+  }
   // 가장 작은 달부터 시작. 작은 행성은 금방, 큰 행성일수록 훨씬 늦게 나옴
   const UNLOCK=[1,2,3,5,6,7,8,9,11,15];   // (2026-12-10) 태양은 레벨 15부터 (전에는 13 — 형: 태양이 너무 일찍 나옴)
   function maxTier(){ let t=0; while(t+1<UNLOCK.length && UNLOCK[t+1]<=level) t++; return t; }
@@ -822,7 +832,7 @@ if('serviceWorker' in navigator){
     level=Number(d.level)||1; popped=Number(d.popped)||0; until=Number(d.until)||quotaFor(level);
     queue=d.queue; qv=Array.isArray(d.qv) ? queue.map((t,i)=>d.qv[i]===1) : []; ballSeq=Number(d.ballSeq)||0; record=Math.max(record, Number(d.record)||0);
     // 행성 크기 표가 바뀌었을 수 있으니 반지름은 항상 지금 기준으로 다시 맞춤
-    for(const b of balls){ b.r = radiusOf(b.tier); b.g = 1; }
+    for(const b of balls){ b.r = radiusOf(b.tier); b.g = 1; b.met = true; }
     // 필드 크기를 고정하기 전(화면 픽셀 기준)에 저장된 게임은 새 필드 안으로 옮겨 놓음
     if(d.fw!==W || d.fh!==H){
       for(const b of balls){
@@ -1205,16 +1215,35 @@ if('serviceWorker' in navigator){
     return null;
   }
   const BIG_CRUSH=7;   // 이 크기(토성)부터 쓰레기를 부숨
+  // 떨어지는 빠르기: 한 걸음마다 예전 빠르기의 5%씩 붙어 최대 3배
+  let RISE_G=0.05, RISE_MAX=3, quake=0;
+  // 툭: 충분히 빨리 닿았을 때만. 살짝 눌리고 먼지가 튀고 낮은 소리, 큰 행성(천왕성부터)은 화면이 살짝 울림
+  function land(b, x, y){
+    const base=riseSpeed(b.tier), hard=(b.rv-base)/(base*(RISE_MAX-1)); b.rv=Math.min(b.rv, base);
+    if(hard<0.15) return;
+    b.sq=hard; const n=Math.round(3+hard*(3+b.tier));
+    sparks(x, y+1, PLANETS[b.tier].color, n, 0.7+hard*0.5);
+    sound(190-b.tier*13, 0.12+b.tier*0.012, 'sine', (0.05+0.012*b.tier)*hard);
+    if(b.tier>=6) quake=Math.max(quake, hard*(b.tier-4)*0.7);
+  }
   function riseStep(){
-    rising=false;
+    rising=false; quake=quake>0.15 ? quake*0.86 : 0;
+    for(const b of balls){ if(b.vx!==0 || b.vy!==0) b.rv=0; if(b.sq>0) b.sq=b.sq<0.06 ? 0 : b.sq*0.84; }
     const list=balls.filter(b=>!b.dead && !b.earth && b.armed && b.vx===0 && b.vy===0).sort((a,c)=>a.y-c.y);
     for(const b of list){
       b.stuck=true;
       if(b.grace>0) b.grace--;
-      const d=riseSpeed(b.tier);
-      let tx=b.x, ty=Math.max(b.r, b.y-d);
-      if(b.y-ty<0.02) continue;              // 천장에 붙음
-      const o=hitAt(b, tx, ty);
+      // 위로 "떨어짐": 멈춘 데서 천천히 시작해 점점 빨라짐 (2026-12-25 형). 닿으면 툭
+      const base=riseSpeed(b.tier); b.rv=Math.min((b.rv||0)+base*RISE_G, base*RISE_MAX);
+      let d=b.rv, tx=b.x, ty=Math.max(b.r, b.y-d);
+      if(b.y-ty<0.02){ if(b.y-b.r<0.02){ land(b, b.x, 0); b.rv=0; } continue; }              // 천장에 붙음
+      let o=hitAt(b, tx, ty);
+      if(o && d>base*0.5){   // 빠르게 가다 닿을 때는 닿는 데까지 다가간 뒤 멈춤 (사이가 벌어진 채 서지 않게)
+        for(let f=d/2; f>0.2; f/=2) if(!hitAt(b, b.x, Math.max(b.r, b.y-f))){ b.y=Math.max(b.r, b.y-f); rising=true; }
+        land(b, b.x+(o.x-b.x)*b.r/(b.r+o.r), b.y+(o.y-b.y)*b.r/(b.r+o.r));
+        ty=Math.max(b.r, b.y-base); o=hitAt(b, tx, ty);
+      }
+      d=base;   // 옆으로 비켜 오를 때는 예전 빠르기 그대로 (멈춤·점선 판정이 달라지지 않게)
       // 토성·목성·태양처럼 큰 행성은 떠오르다 우주 쓰레기에 닿으면 쓰레기를 부숨
       //  (작은 쓰레기에 큰 태양이 걸려 점선을 넘고 방어막에 지워지던 일 막기, 2026-12-07)
       if(o && b.tier>=BIG_CRUSH && junk.includes(o)){
@@ -1225,9 +1254,9 @@ if('serviceWorker' in navigator){
         // 위에 뭔가 있으면 옆으로 미끄러지며 비켜 올라감 (바로 위면 그대로 멈춤)
         const nx=o.x-b.x, ny=o.y-b.y, L=Math.hypot(nx,ny)||1;
         let sx=-ny/L, sy=nx/L; if(sy>0){ sx=-sx; sy=-sy; }
-        if(sy>-0.1) continue;
+        if(sy>-0.1){ b.rv=0; continue; }
         tx=Math.max(b.r, Math.min(W-b.r, b.x+sx*d)); ty=Math.max(b.r, b.y+sy*d);
-        if(Math.hypot(tx-b.x, ty-b.y)<0.02 || hitAt(b, tx, ty)) continue;
+        if(Math.hypot(tx-b.x, ty-b.y)<0.02 || hitAt(b, tx, ty)){ b.rv=0; continue; }
       }
       b.x=tx; b.y=ty; b.stuck=false; rising=true;
     }
@@ -1359,7 +1388,7 @@ if('serviceWorker' in navigator){
   function holeMax(){ return level<7 ? 0 : Math.min(3, 1+Math.floor((level-7)/4)); }
   function resetEvents(){
     levelNews=[]; overT=0; junkHeld=[]; junkT=0; dropIn=3; flyer=null; visitLv=-99; flyerIn=5+Math.floor(rand()*4); flyersThisLevel=0; toast=null; toastQ=[];
-    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[]; ghosts=[]; shieldFlash=0;
+    junk=[]; roids=[]; holes=[]; flare=null; roidIn=2; flareIn=3; warned={}; dusts=[]; dustIn=3; pops=[]; ghosts=[]; shieldFlash=0; quake=0;
     ecl=null; eclIn=30+Math.floor(rand()*50);
   }
   // 저장했다 이어 해도 우주 쓰레기는 그대로 남음
@@ -1468,7 +1497,8 @@ if('serviceWorker' in navigator){
     if(cst && !dusts.some(d=>d.cs) && --cstIn<=0){ spawnConstDust(); cstIn=15+Math.floor(rand()*10); }
     if(!ecl && level>=2 && --eclIn<=0){ ecl={ t:0 }; eclIn=1e4; say({ text:'ECLIPSE!  MORE STARDUST', color:'#ffd98a', life:1.6 }); sound(220,0.6,'sine',0.12); }
     if(--dustIn<=0){ spawnDust(shower ? 4 : 3); dustIn=shower ? 2+Math.floor(rand()*2) : 5+Math.floor(rand()*3); }
-    if(--dropIn<=0) dropIn=dropOne() ? Math.max(3, 5-Math.floor((level-1)/4)) : 1;
+    // (2026-12-25) 중력을 세게 하니 봇이 조금 쉬워져서(레벨 9 도달 18% → 27%), 새 행성이 레벨 4부터 조금 더 자주 나오게 해 18%로 맞춤
+    if(--dropIn<=0) dropIn=dropOne() ? Math.max(3, 5-Math.floor((level-1)/3)) : 1;
     if(!flyer && flyersThisLevel<3 && --flyerIn<=0){ spawnFlyer(); flyerIn=6+Math.floor(rand()*5); }
     if(level>=7 && --roidIn<=0){ for(let i=roids.length;i<roidMax();i++) spawnRoid(); roidIn=Math.max(2, 5-Math.floor((level-7)/3)); }
     if(level>=9 && !flare && --flareIn<=0){ flare={ t:0 }; flareIn=Math.max(4, 8-Math.floor((level-9)/2)); warn('flare','SOLAR FLARE!','#ffb45c'); sound(200,0.6,'sawtooth',0.1); }
@@ -1941,6 +1971,7 @@ if('serviceWorker' in navigator){
           }
 
           if(dist<minD && dist>0.0001){
+            a.met=c.met=true;
             const nx=dx/dist, ny=dy/dist;
             const m1=massOf(a.tier), m2=massOf(c.tier);
             const total=m1+m2;
@@ -1982,7 +2013,7 @@ if('serviceWorker' in navigator){
     const SPEED_CAP = MAX_POWER * 2;   // 가벼운 행성 발사 속도는 통과, 연쇄 과속만 차단
     for(const b of balls){
       let sp = Math.hypot(b.vx,b.vy);
-      if(b.armed && sp>0.3){ b.vy-=pullOf(b.tier); sp=Math.hypot(b.vx,b.vy); }
+      if(b.armed && sp>0.3){ if(b.earth) b.vy-=pullOf(b.tier); else bend(b, b.tier, b.met); sp=Math.hypot(b.vx,b.vy); }
       if(sp>SPEED_CAP){ b.vx=b.vx/sp*SPEED_CAP; b.vy=b.vy/sp*SPEED_CAP; sp=SPEED_CAP; }
       if(sp>0){
         const ns = Math.max(0, sp*FRICTION_KEEP - FRICTION_SUB);
@@ -2419,7 +2450,7 @@ if('serviceWorker' in navigator){
     if(!e.drawn) renderEntry(e,0);
     if(b.tier===9){ ctx.save(); ctx.translate(b.x,b.y); sunCorona(ctx, e.r, animT); ctx.restore(); }
     if(!b.earth) drawMoons(b, false);
-    ctx.drawImage(e.sprite, b.x-e.ext, b.y-e.ext, e.ext*2, e.ext*2);
+    { const q=(b.sq||0)*0.09, ex=e.ext*(1+q*0.6), ey=e.ext*(1-q); ctx.drawImage(e.sprite, b.x-ex, b.y-ey-b.r*q, ex*2, ey*2); }
     if(!b.earth) drawMoons(b, true);
     if(b.earth){ ctx.save(); ctx.strokeStyle='rgba(122,184,255,'+(0.55+0.35*Math.sin(animT*8)).toFixed(2)+')'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+4,0,Math.PI*2); ctx.stroke(); ctx.restore(); }
   }
@@ -2440,7 +2471,11 @@ if('serviceWorker' in navigator){
     ctx.shadowBlur=0;
     ctx.beginPath();
     ctx.moveTo(lp.x, lp.y);
-    ctx.lineTo(lp.x+dx/mag*ext, lp.y+dy/mag*ext);
+    // 조준선도 중력에 휘는 대로 (쏠 것이 실제로 가는 길의 앞부분)
+    { const st=spArmed || (earthArmed && earthLeft>0), t=spArmed ? STAR_SHOTS[spArmed].tier : earthArmed && earthLeft>0 ? 4 : queue[0];
+      const v=Math.min(mag/H*MAX_POWER*2.1, MAX_POWER)*PBShip.shotPower()/Math.pow(PLANETS[t].size, 0.85);
+      const o={ vx:dx/mag*v, vy:dy/mag*v }; let x=lp.x, y=lp.y, len=0;
+      for(let i=0;i<200 && len<ext;i++){ const sp=Math.hypot(o.vx,o.vy); if(sp<0.3) break; x+=o.vx; y+=o.vy; len+=sp; ctx.lineTo(x,y); if(st) o.vy-=pullOf(t); else bend(o, t, false); const s2=Math.hypot(o.vx,o.vy), k=Math.max(0, s2*FRICTION_KEEP-FRICTION_SUB)/s2; o.vx*=k; o.vy*=k; } }
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(aimX, aimY, 34, 0, Math.PI*2);
@@ -2452,7 +2487,7 @@ if('serviceWorker' in navigator){
   function drawParticles(){
     for(let i=particles.length-1;i>=0;i--){
       const p=particles[i];
-      p.x+=p.vx; p.y+=p.vy; p.vy+=0.02; p.life-=0.022;
+      p.x+=p.vx; p.y+=p.vy; p.vy-=0.035; p.life-=0.022;   // 조각도 위로 떨어짐 (거꾸로 중력)
       if(p.life<=0){ particles.splice(i,1); continue; }
       ctx.globalAlpha=Math.max(0, Math.min(1, p.life));
       ctx.fillStyle=p.color;
@@ -2673,6 +2708,7 @@ if('serviceWorker' in navigator){
     }
     const shake=running && flare && flare.t>=120 && flare.t<150;
     if(shake) canvas.style.transform='translate('+((Math.random()-0.5)*6).toFixed(1)+'px,'+((Math.random()-0.5)*6).toFixed(1)+'px)';
+    else if(quake>0) canvas.style.transform='translateY('+(-quake*Math.cos(animT*55)).toFixed(1)+'px)';   // 큰 행성이 위에 쿵
     else if(canvas.style.transform) canvas.style.transform='';
     if(flare){
       ctx.save();
@@ -2697,7 +2733,8 @@ if('serviceWorker' in navigator){
   function calm(){
     if(flyer || roids.length || flare || particles.length || toast || flashLevel>0 || bigText || slowMo>0 || pops.length || dusts.length) return false;   // 반짝이는 제 시간에 사라지도록 쉬지 않음
     if(rising || overT>0) return false;
-    for(const b of balls) if(b.g<1 || b.hop) return false;
+    if(quake>0) return false;
+    for(const b of balls) if(b.g<1 || b.hop || b.sq>0) return false;
     for(const k of junk) if(k.g<1 || k.vx) return false;
     for(const b of balls) if(b.vx!==0 || b.vy!==0) return false;
     return true;
