@@ -341,7 +341,7 @@
   .sp-done { color:#ffd98a; letter-spacing:0.1em; margin-top:4px; }
   .sp-label { font-family:'Special Elite',monospace; font-size:12px; letter-spacing:0.16em; color:#8a9090; }
   .sp-skins { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
-  .sp-skins button { font-family:-apple-system,'Segoe UI',sans-serif; font-size:12px; min-height:44px; padding:0 10px; border-radius:6px; cursor:pointer;
+  .sp-skins button { font-family:-apple-system,'Segoe UI',sans-serif; font-size:12px; min-height:44px; min-width:44px; padding:0 10px; border-radius:6px; cursor:pointer;
     color:#c8cccc; background:transparent; border:1px solid #3a3f3f; }
   .sp-skins button.on { color:#000; background:#e8eaea; border-color:#e8eaea; }
   .sp-skins button.rare { border-color:#c9a95a; color:#ffd98a; }
@@ -1318,10 +1318,12 @@ if('serviceWorker' in navigator){
       .filter(k=>k.x>0 && k.x<W && k.y>0 && k.y<H && k.r>4 && k.r<20 && k.hp>0);
   }
   // 메뉴로 나갔다 CONTINUE 해도 블랙홀·우주돌·다음 순서가 그대로 (나갔다 오면 쉬워지는 편법 막기)
-  function saveEvents(){ return { visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, ecl, eclIn, cstIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0, cs:d.cs ? 1 : 0 })) }; }
+  function saveEvents(){ return { overT, junkT, visitLv, dropIn, roidIn, flareIn, flyerIn, flyersThisLevel, roids, holes, flare, flyer, dustIn, ecl, eclIn, cstIn, dusts:dusts.map(d=>({ x:Math.round(d.x), y:Math.round(d.y), vx:Math.round(d.vx*100)/100, vy:Math.round(d.vy*100)/100, v:d.v, age:d.age|0, sh:d.shard ? 1 : 0, cs:d.cs ? 1 : 0 })) }; }
   function restoreEvents(e){
     if(!e || typeof e!=='object') return;
     const n=(v,d,max)=>typeof v==='number' && isFinite(v) && Math.abs(v)<=max ? v : d;
+    // 점선을 넘긴 시간도 이어 감: 메뉴로 나갔다 오기를 되풀이하면 게임이 안 끝나던 것 (2026-12-25 점검)
+    overT=Math.max(0, n(e.overT,0,100)); junkT=Math.max(0, n(e.junkT,0,JUNK_WAIT));
     dropIn=n(e.dropIn,dropIn,999); roidIn=n(e.roidIn,roidIn,999); flareIn=n(e.flareIn,flareIn,999);
     flyerIn=n(e.flyerIn,flyerIn,999); flyersThisLevel=n(e.flyersThisLevel,0,9); visitLv=n(e.visitLv,-99,1e4);
     const obj=(o,keys)=>o && typeof o==='object' && keys.every(k=>typeof o[k]==='number' && isFinite(o[k]) && Math.abs(o[k])<1e5);

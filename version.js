@@ -1,8 +1,9 @@
 // Planet Bonk 2 — 버전은 이 한 줄만 바꾸면 화면 표시 · 오프라인 캐시 이름 · 업데이트 기록이 모두 따라감
-var APP_VERSION = '1.52';
+var APP_VERSION = '1.53';
 
 // 업데이트 기록 (위가 최신): [날짜, 버전, 바뀐 것(영어), 바뀐 것(한국어)]
 var APP_LOG = [
+  ['2026-12-25', '1.53', 'The CLOSE button no longer covers anything: long windows scroll above it (it used to hide the middle quiz answer). Leaving to the menu and coming back no longer resets the time a planet has spent past the dashed line. Small look buttons are easier to tap.', '닫기 버튼이 이제 아무것도 가리지 않아요: 긴 창은 버튼 위에서 따로 움직여요 (퀴즈 가운데 답이 가려지던 것). 메뉴로 나갔다 와도 행성이 점선을 넘어 있던 시간이 이어져요. 작은 모습 버튼을 누르기 쉬워졌어요.'],
   ['2026-12-22', '1.52', 'Test games (SETTINGS → Test mode) no longer count: no record, Stardust, trophies, daily goals or new finds. TODAY’S GAME is always a normal game, and turning Test mode on no longer changes a game you continue.', '시험 판(SETTINGS → 시험 모드)은 이제 진짜 기록에 안 들어가요: 최고 점수, 별가루, 트로피, 오늘의 목표, 새로 모으는 것 모두요. 오늘의 판은 늘 보통 판이고, 시험 모드를 켜도 이어하는 판은 바뀌지 않아요.'],
   ['2026-12-22', '1.51', 'Space quiz: the words around the blank no longer give the answer away.', '우주 퀴즈: 빈칸 뒤 글자로 답이 보이던 것을 고쳤어요. 이제 "____은/는"처럼 나와요.'],
   ['2026-12-22', '1.50', 'CAPRICORN is here! From December 22 to January 19, hit the blue star sparkle in games to find its 6 stars, one a day. Find them all to get GOAT CLIMB: a sea goat of stars leaps up the pile and shrinks the 3 biggest planets. The power star list now has two columns and scrolls, so it always fits.', '염소자리가 왔어요! 12월 22일~1월 19일에 게임에서 파란 별자리 반짝이를 맞히면 별 6개를 하루에 하나씩 찾아요. 다 모으면 센 별 "산양 오르기": 별로 된 바다염소가 더미를 뛰어오르며 가장 큰 행성 3개를 작게 해요. 센 별 목록은 두 줄로 바뀌고 밀어서 볼 수 있어서 화면을 안 넘어요.'],

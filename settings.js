@@ -30,9 +30,12 @@
   const CSS = `
   .jpi-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
     background:rgba(0,0,0,0.82);padding:20px;}
-  .jpi-box{width:min(88vw,340px);max-height:86vh;overflow-y:auto;touch-action:pan-y;
+  .jpi-box{width:min(88vw,340px);max-height:86vh;overflow:hidden;
     background:#050505;border:2px solid rgba(255,255,255,0.85);border-radius:8px;
-    box-shadow:0 0 18px rgba(255,255,255,0.3);padding:22px 20px 18px;
+    box-shadow:0 0 18px rgba(255,255,255,0.3);
+    display:flex;flex-direction:column;}
+  /* 내용만 밀어 올리고 닫기 버튼은 아래 자기 자리에: 버튼이 내용(퀴즈 답 등)을 가리지 않음 (2026-12-25 점검) */
+  .jpi-scroll{min-height:0;overflow-y:auto;touch-action:pan-y;padding:22px 20px 6px;
     display:flex;flex-direction:column;gap:18px;}
   .jpi-title{font-family:'Special Elite',monospace;color:#e8eaea;font-size:22px;letter-spacing:0.14em;
     text-align:center;text-shadow:0 0 12px rgba(255,255,255,0.3);}
@@ -50,9 +53,7 @@
   .jpi-help p::before{content:'•';position:absolute;left:0;color:#6c7171;}
   .jpi-close{min-height:44px;align-self:center;font-family:'Special Elite',monospace;font-size:15px;letter-spacing:0.16em;
     color:#000;background:#e8eaea;border:none;border-radius:4px;padding:9px 30px;cursor:pointer;
-    box-shadow:0 0 14px rgba(255,255,255,0.35), 0 0 0 16px #050505;
-    position:sticky;bottom:0;z-index:2;}
-  /* 위 position:sticky — 창 내용이 길어도 닫기 버튼은 늘 창 아래에 보임 (작은 화면에서 스크롤해야 보이던 것, 2026-12-09 출시 점검) */
+    box-shadow:0 0 14px rgba(255,255,255,0.35);flex:none;margin:12px 0 18px;}
   .jpi-extra{min-height:44px;margin-top:6px;font-family:'Special Elite',monospace;font-size:14px;letter-spacing:0.14em;
     color:#c8cccc;background:transparent;border:1px solid #3a3f3f;border-radius:6px;padding:9px;cursor:pointer;}
   .jpi-close:active,.jpi-toggle:active,.jpi-extra:active{transform:translateY(1px);}
@@ -69,7 +70,8 @@
     const box=document.createElement('div'); box.className='jpi-box';
     const h=document.createElement('div'); h.className='jpi-title'; h.textContent=title;
     const close=document.createElement('button'); close.className='jpi-close'; close.textContent=closeLabel||'CLOSE';
-    box.append(h, body, close);
+    const scroll=document.createElement('div'); scroll.className='jpi-scroll'; scroll.append(h, body);
+    box.append(scroll, close);
     back.appendChild(box);
     openCount++;
     function done(){
